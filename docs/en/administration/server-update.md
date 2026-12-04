@@ -6,25 +6,21 @@ Step-by-step guide to updating an XC_VM server. For the internals of the update 
 
 ## Updating via the Panel
 
-**Step 1.** Open the **Servers** section in the top menu of the panel.
+**Role:** Administrator with server edit permission. **Prerequisite:** take a verified
+[backup](backup-strategy.md) and check the target server is reachable.
 
-![Servers menu](../../_media/update1.png)
+1. Open **Servers → Manage Servers**.
+2. Locate the target server, then open the three-dot menu in its **Actions** column.
+3. Select **Server Tools**. In the dialog, click **Update Server**.
 
-**Step 2.** Select **Manage Servers** from the dropdown menu.
+   ![Server Tools dialog with Update Server action](images/server-tools-dialog.png)
 
-![Manage Servers item](../../_media/update2.png)
+4. Confirm the request. The update is queued; watch the **Version** column and
+   the server's status until it returns to service. For a failed update, inspect
+   the update log and [diagnose the server](server-diagnostics.md).
 
-**Step 3.** Locate the target server in the servers table and click the menu button in the **Actions** column.
-
-![Actions button](../../_media/update3.png)
-
-**Step 4.** Select **Server Tools** from the menu.
-
-![Server Tools item](../../_media/update4.png)
-
-**Step 5.** In the **Server Tools** dialog, click **Update Server**.
-
-![Update Server button](../../_media/update5.png)
+The current controls are in the [server list view](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Views/admin/servers.php#L202-L210)
+and [Server Tools dialog](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Views/admin/servers.php#L295-L314).
 
 Clicking the button inserts an `update` signal into the database. Within a minute, CRON picks it up and the update runs automatically: the panel is stopped, updated, and restarted. You can track progress via the server version in the **Manage Servers** table.
 
@@ -52,10 +48,12 @@ sudo -u xc_vm /home/xc_vm/console.php cluster:rolling-update
 ## Manual Update (CLI)
 
 ```bash
-sudo -u xc_vm /home/xc_vm/console.php update update
+sudo /home/xc_vm/console.php update update
 ```
 
-Downloads and applies the latest update from GitHub. Usually triggered automatically through the web panel.
+Run this as root: `UpdateCommand` refuses the `update` action for `xc_vm`.
+It downloads and applies the latest update from GitHub. Usually the web panel
+queues the action for root instead. [Command guard](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Cli/Commands/UpdateCommand.php#L88-L96)
 
 ## Update Channels
 
@@ -100,7 +98,8 @@ The versions offered depend on the server's update channel: on the `stable` chan
 ### Manual Rollback (CLI)
 
 ```bash
-sudo -u xc_vm /home/xc_vm/console.php update rollback 2.4.0
+sudo /home/xc_vm/console.php update rollback 2.4.0
 ```
 
-Downloads the specified release from GitHub and applies it, with the same integrity checks and — on MAIN — the automatic database backup.
+Run this as root. It downloads the specified release from GitHub and applies it,
+with the same integrity checks and — on MAIN — the automatic database backup.

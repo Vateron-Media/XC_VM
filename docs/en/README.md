@@ -1,8 +1,26 @@
 # XC_VM IPTV Panel
 
+Documentation checked against XC_VM source commit
+[`98cd2d7a36b64255b1cd72d5533e881750cfa48e`](https://github.com/Vateron-Media/XC_VM/commit/98cd2d7a36b64255b1cd72d5533e881750cfa48e).
+That commit declares version **2.7.4**, but is 96 commits after the `2.7.4`
+release tag. The published `latest` site follows release tags; check a running
+panel's build before applying behavior documented from this newer source snapshot.
+
+- [User Guides](administration/first-start.md) — install, first login, daily administration, backups, migration and troubleshooting.
+- [Developer Docs](development/architecture.md) — project structure, request and stream flows, APIs, jobs, extensions and tests.
+
 ![Vateron Media Logo](https://avatars.githubusercontent.com/u/149707645?s=400&v=4)
 
 A modern, open-source IPTV panel inspired by Xtream Codes. Lightweight, fast, and community-driven.
+
+## Panel preview
+
+![XC_VM dashboard with illustrative statistics](../_media/preview-dashboard.png)
+
+The [repository README](https://github.com/Vateron-Media/XC_VM#panel-preview)
+shows the Streams, EPG, Cluster Settings and Manage Servers screens. All captures
+use illustrative data or hide operational details. Available controls depend on
+the account's role and enabled features.
 
 ---
 
@@ -47,7 +65,7 @@ daemon need a free activation key — see [Licensing & Activation](info/licensin
 - **yt-dlp** — media acquiring  
 - **Deno** — JavaScript runtime for yt-dlp (YouTube)  
 
-XC_VM officially supports Ubuntu 22.04 and is tested on 24.04.
+See the [supported operating systems](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/README.md#-supported-operating-systems) for the current Ubuntu and Debian installation matrix.
 
 ---
 
@@ -60,24 +78,14 @@ XC_VM is a fully community-driven project.
 - 🔧 Pull Requests: welcome  
 
 If you want to contribute, read the:  
-[Contributing Guide](https://github.com/Vateron-Media/XC_VM/blob/master/CONTRIBUTING.md)
+[Contributing Guide](https://github.com/Vateron-Media/XC_VM/blob/main/CONTRIBUTING.md)
 
 ---
 
 ## Installation
 
-Installation on Ubuntu 22.04+:
-
-```bash
-sudo apt update && sudo apt full-upgrade -y
-sudo apt install -y python3-pip unzip
-
-latest_version=$(curl -s https://api.github.com/repos/Vateron-Media/XC_VM/releases/latest | grep '"tag_name":' | cut -d '"' -f 4)
-wget "https://github.com/Vateron-Media/XC_VM/releases/download/${latest_version}/XC_VM.zip"
-
-unzip XC_VM.zip
-sudo python3 install
-```
+Follow [Install and first sign-in](administration/first-start.md) for the
+supported systems, commands, credentials and initial browser setup.
 
 ---
 

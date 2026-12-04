@@ -1,5 +1,11 @@
 # Watch Folder — Automatic Media Import
 
+**Prerequisite:** install and enable the separate
+[`Module_Watchfolder`](https://github.com/Vateron-Media/Module_Watchfolder) module.
+The core panel does not register `cron:watch` or the Watch Folder menu by itself;
+the module registers both. Check that the module is active before using the
+commands and API actions on this page. Its TMDb matching also needs a TMDb API key.
+
 Watch Folder is an automated content import system. It monitors local directories (or rclone remotes) for new video files, parses their names to extract metadata (title, year, season, episode), looks up TMDB for cover art and descriptions, and creates movies/series records in the database — all without manual intervention.
 
 ---
