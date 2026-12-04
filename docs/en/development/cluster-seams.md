@@ -69,7 +69,7 @@ action.
   query's site; mode 2 refuses it. The streaming entry points take the same
   lazy handle there (`LegacyInitializer::initStreaming`). On a node in mode 1
   or 2, a settings key outside `lb_settings_keys.php` is counted as a miss
-  (`SettingsAudit`) and shown on *Servers → Cluster Nodes*.
+  (`SettingsAudit`) and shown in the **Cluster Nodes** section under *Servers → Manage Servers*.
 - Do not open MAIN's database before a query needs it. A connect at boot or at
   the top of an entry point counts against a mode 1 node's seven-day zero even
   when the request ends without a query. Where the replica may not answer
@@ -81,7 +81,7 @@ action.
   (`DatabaseAware`, `DatabaseFactory::get()`), or `DatabaseFactory::connect()`,
   `connectLazy()` or `open()`. Every connect to MAIN's MySQL or Redis passes
   `ConnectAudit::guard()`: on a node in mode 1 or 2 it is counted with its
-  caller and shown on *Servers → Cluster Nodes*, and in mode 2 it throws
+  caller and shown in the **Cluster Nodes** section under *Servers → Manage Servers*, and in mode 2 it throws
   `LbDatabaseAccessException`. Do not open PDO, `\Redis` or mysqli connections
   of your own in code a load balancer runs.
 - A node in mode 2 (`NodeRole::refusesConnects()`) never falls back to MAIN's

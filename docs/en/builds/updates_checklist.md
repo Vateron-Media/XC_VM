@@ -52,7 +52,11 @@ php tests/phpunit.phar -c tests/phpunit.xml.dist
 make dev-clean   # remove the dev tools afterwards, restoring the prod-only vendor/
 ```
 
-**Every new migration can be rolled back.** A version rollback (**Servers → Rollback Version**) reverses the migrations the older release lacks with their `down/` files and skips any that has none, leaving its schema change behind. List the migrations added since the last release that have no down file:
+**Review new migrations for a recovery path.** A version rollback to **2.6.0
+or later** does not reverse database migrations. A rollback to **2.5.3 or
+earlier** uses `down/` files where they exist and leaves the other schema
+changes in place. List migrations added since the last release that lack a
+reverse file:
 
 ```bash
 PREV_TAG=$(git describe --tags --abbrev=0)
@@ -61,19 +65,26 @@ for f in $(git diff --name-only --diff-filter=A "$PREV_TAG" -- src/migrations/da
 done
 ```
 
-Write the missing ones (`src/migrations/database/down/<same name>.sql`) before the release; a migration that truly cannot be reversed says why in a comment at the top of its up file, starting with `-- No down file`, and the loop above stops listing it.
+For each result, decide whether a reverse file is safe and needed for recovery.
+If it is not, document why at the top of the up file with `-- No down file`.
+Do not promise schema reversal for a modern rollback. [Migration behavior](../guides/database-migrations.md).
 
 > ℹ️ The Docker test install moved to step 6 — it requires a built `dist/XC_VM.zip`.
 
 **Security scan:** runs automatically on push/PR via `.github/workflows/security-scan.yml` (Semgrep) — no manual step.
 
-**Compatibility code due for removal.** Some code exists only for nodes, updaters or plays from before a given release, and says so in a `ponytail:` comment with its condition. Remove each one in the release named below, once its condition holds:
+**Compatibility code due for removal.** Some code exists only for nodes,
+updaters or plays from before a given release, and says so in a `ponytail:`
+comment with its condition. Remove it only when that condition is verified:
 
-- **The first release after the next stable one** (moved from 2.6.3: the latest stable is still 2.3.9, so panels update from it, or from a 2.5.x beta, straight to the newest release, and its nodes, plays and updater still need these):
-  - `OffAirHandler`: the `video_path` claim, kept for nodes from before `off_air` (2.6.0).
-  - `ConnectionLimiter`: the `md5($rPID)` key, kept for RTMP plays opened before `rtmpUuid()` (2.6.0).
-  - `UpdateCommand`: the copy of `bin/install` from the update archive, kept for MAINs whose updater did not copy it (2.6.1).
-- **Once the updater replaces `bin/nginx/conf/codes/template`** (it keeps the installed one today): `AuthRepository`'s insertion of the `(login|resize)` location into an older template.
+The older "first release after the next stable one" date is no longer a
+usable removal criterion: the reviewed source already has a `2.7.4` tag.
+Check deployed versions and the stated condition for each compatibility path:
+
+- 🟡 `OffAirHandler`: keep the `video_path` claim until no node from before `off_air` (2.6.0) remains.
+- 🟡 `ConnectionLimiter`: keep the `md5($rPID)` key until no RTMP play opened before `rtmpUuid()` remains.
+- 🟡 `UpdateCommand`: keep the `bin/install` archive copy until every MAIN uses an updater that copies it.
+- 🟡 `AuthRepository`: keep the `(login|resize)` template insertion until the updater replaces installed `bin/nginx/conf/codes/template` files.
 
 List them with `grep -rnE "ponytail:.*drop( it)? once" src`, and move an entry to a later release if its condition does not hold yet.
 
@@ -289,7 +300,7 @@ After publishing, the workflow will automatically:
 > mode 2. See [Cluster API](../development/cluster-api.md#operating-it).
 
 > **Never downgrade MAIN below what its mode-2 nodes need.** While any node is in mode 2 (the
-> *Mode* column of **Servers → Cluster Nodes**), MAIN must stay on a release that serves every op
+> *Mode* column of the **Cluster Nodes** section under **Servers → Manage Servers**), MAIN must stay on a release that serves every op
 > and replica section those nodes use — they no longer read MAIN's database, so nothing else
 > carries them. Do not roll MAIN back below the release a node was promoted to mode 2 on while it
 > is still there: move every such node down to mode 1 first (`mode_down`), and roll back only

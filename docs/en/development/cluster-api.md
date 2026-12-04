@@ -19,6 +19,33 @@ The node always dials MAIN; MAIN never connects to a node (its instructions wait
 node to ask for them). Every call is `POST /cluster/v1/<op>` on MAIN's HTTP broadcast port,
 or on `cluster_api_port` when one is set.
 
+This diagram answers how a node receives configuration and queued commands without
+an inbound connection from MAIN:
+
+```mermaid
+sequenceDiagram
+    participant Agent as Node agent
+    participant API as MAIN /cluster/v1
+    participant Replica as Node replica
+    participant Apply as cluster:apply
+    Agent->>API: POST heartbeat
+    API-->>Agent: Signed response with policy version
+    opt Policy version changed
+        Agent->>API: POST hello
+        API-->>Agent: Current connection policy
+    end
+    Agent->>API: POST config for changed sections
+    API-->>Agent: Signed replica sections
+    Agent->>Replica: Store received sections
+    Apply->>Replica: Read sections
+    Apply->>Apply: Build local caches
+    Agent->>API: POST commands
+    API-->>Agent: Queued node commands
+    Agent->>API: POST ack with result
+```
+
+[HTTP entry point](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/cluster/index.php#L68-L116), [heartbeat and commands](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Domain/Cluster/ClusterApi.php#L729-L838), [configuration response](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Domain/Cluster/ClusterApi.php#L1127-L1199), [replica apply](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Cluster/ReplicaApply.php#L379-L416).
+
 | Direction | Carried as | Examples |
 | --- | --- | --- |
 | Node → MAIN, needs an answer | an op on the control lane | `hello`, `heartbeat`, `token_refresh`, `conn_admit`, `rtmp_auth`, `commands`, `ack` |

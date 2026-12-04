@@ -10,7 +10,7 @@ The HTTP layer is built from these core components:
 
 | Component | File | Role |
 | --- | --- | --- |
-| `RequestGuard` | `src/Core/Http/RequestGuard.php` | Pre-routing safety: flood protection, host verification, logger init |
+| `FloodProtectionStage` and `HostVerificationStage` | `src/Core/Bootstrap/Stage/` | Shared HTTP flood and host checks in the boot pipeline |
 | `InputValidator` | `src/Core/Validation/InputValidator.php` | Input sanitization (cleanGlobals, parseIncomingRecursively) |
 | `RequestManager` | `src/Core/Http/RequestManager.php` | Static facade storing merged GET+POST request data |
 | `Request` | `src/Core/Http/Request.php` | Object-oriented request wrapper (exists but not used in the primary production flow) |
@@ -24,6 +24,29 @@ The HTTP layer is built from these core components:
 ## Request Flow: Admin/Panel Pages
 
 Entry point: `src/Public/index.php`
+
+This diagram answers which component handles an Administrator page request:
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant N as nginx
+    participant P as Public/index.php
+    participant B as XC_Bootstrap
+    participant R as Router
+    participant C as Controller
+    Admin->>N: GET /<access-code>/settings
+    N->>P: Rewrite panel URL
+    P->>B: boot(Admin)
+    B-->>P: config, session, database, modules
+    P->>R: load admin routes and dispatch GET settings
+    R->>C: SettingsController::index()
+    C-->>Admin: Settings page
+```
+
+[Front controller](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/index.php),
+[admin route](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/routes/admin.php#L221),
+[handler](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Admin/SettingsController.php#L29-L75).
 
 ```text
 nginx -> Public/index.php
@@ -107,11 +130,15 @@ The streaming path is deliberately lightweight. It does not load the Router, Eve
 
 ---
 
-## `RequestGuard`
+## HTTP guards
 
-File: `src/Core/Http/RequestGuard.php`
+Files: `src/Core/Bootstrap/Stage/FloodProtectionStage.php`,
+`src/Core/Bootstrap/Stage/HostVerificationStage.php`, and
+`src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php`.
 
-A procedural guard script included early in the legacy bootstrap. Runs only for HTTP requests (skipped when `$_SERVER['argc']` is set, indicating CLI).
+The removed `RequestGuard.php` is not part of the current request path.
+Admin and web API requests use shared boot stages; streaming endpoints perform
+their lightweight checks in `StreamingRequestBootstrap`.
 
 ### Responsibilities
 
@@ -121,7 +148,10 @@ A procedural guard script included early in the legacy bootstrap. Runs only for 
 4. **Error display flag** -- Sets the `PHP_ERRORS` constant from `$rSettings['debug_show_errors']`.
 5. **Logger initialization** -- Calls `Logger::init(PHP_ERRORS, LOGS_TMP_PATH . 'error_log.log')`.
 
-Note: In the modern bootstrap (`XC_Bootstrap::boot()`), these responsibilities are handled by `floodProtection()` and `hostVerification()` methods directly, not by including `RequestGuard.php`.
+The streaming bootstrap allows a request when no allowed-domains list has been
+built for that node. With a nonempty list and `verify_host` on, an unknown DNS
+host is refused. [Streaming bootstrap](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php#L45-L105),
+[web API stages](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Infrastructure/Bootstrap/WebApiBootstrap.php#L49-L67).
 
 ---
 
@@ -411,7 +441,7 @@ All HTTP contexts (not CLI) also run flood protection and host verification befo
 
 | File | Purpose |
 | --- | --- |
-| `src/Core/Http/RequestGuard.php` | Pre-routing safety and logger init (legacy include) |
+| `src/Core/Bootstrap/Stage/FloodProtectionStage.php`, `HostVerificationStage.php` | Pre-routing HTTP safety checks |
 | `src/Core/Http/Request.php` | OOP request wrapper with sanitization methods |
 | `src/Core/Http/Router.php` | Route registration and dispatch |
 | `src/Core/Http/RequestManager.php` | Static request data facade (primary access pattern) |

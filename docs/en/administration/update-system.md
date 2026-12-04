@@ -17,6 +17,28 @@ The process begins when the administrator clicks the **"Update"** button in the 
 
 ## 2. CRON Trigger
 
+This diagram answers how a panel update request reaches the privileged updater:
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant UI as Manage Servers
+    participant DB as signals table
+    participant Cron as cron:root_signals
+    participant Cmd as UpdateCommand
+    participant Py as /home/xc_vm/update
+    Admin->>UI: Update Server
+    UI->>DB: Queue update signal
+    Cron->>DB: Poll pending signals
+    DB-->>Cron: update signal
+    Cron->>Cmd: Run update update as root
+    Cmd->>Py: Launch verified archive and checksum
+    Py->>Cmd: Run post-update
+```
+
+[Signal handler](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Cli/CronJobs/RootSignalsCronJob.php#L1444-L1454),
+[update command](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Cli/Commands/UpdateCommand.php#L88-L125).
+
 Every **minute**, the following CRON job runs:
 
 ```bash

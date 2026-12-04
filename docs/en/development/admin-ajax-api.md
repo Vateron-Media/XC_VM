@@ -6,7 +6,7 @@ PSR-4 controller under `XcVm\Public\Controllers\Admin\Ajax`, registered as an AP
 route in `src/Public/routes/admin.php` and dispatched by
 `Router::dispatchApi()`.
 
-> These endpoints replaced the legacy `src/Public/Views/admin/api.php` — a single
+> These endpoints replaced the former panel AJAX file `src/Public/Views/admin/api.php` — a single
 > ~4985-line flat chain of `if (action == 'x') { … exit(); }` blocks. It was
 > extracted action-by-action into the controllers below and retired; only an
 > unknown or removed action still reaches the thin `AjaxController` fallback.
