@@ -20,7 +20,7 @@ info:
     | MAG / Stalker box | MAC address cookie + bearer token from `handshake` (`/c/portal.php`, `/stalker_portal/...`) |
     | Enigma2 box | MAC/device registration (`enigma2.php`) |
     | Admin / reseller REST | `api_key` query parameter (named `xct_` token or legacy per-user key) on `/{access_code}/?action=...`; the access code's IP whitelist is enforced by nginx |
-    | Load-balancer nodes | Shared cluster secret (`/cluster/v1`); signed `node.rpc` (legacy `api.php` on nodes older than 2.7.0) |
+    | Load-balancer nodes | Per-node identity and a rotating derived token; authenticated `/cluster/v1` requests carry a MAC and encrypted body. MAIN queues signed `node.rpc` commands for the node to collect. |
 
     ## Notation
 
@@ -31,6 +31,10 @@ info:
     The admin and reseller REST APIs share one URL shape, `/{access_code}/?action=...`. Each access code has a type
     (3 = Admin API, 4 = Reseller API) and nginx routes it to that API, so `/{access_code}/...` and `/{reseller_access_code}/...` are the
     same URL and differ only in which kind of code is used.
+
+    At the audited post-tag 2.7.4 source commit, `action=check` counts an `INVALID_CODE`
+    result toward the requester's brute-force limit; other check results do not.
+    See `src/Public/Controllers/Api/ActiveCodeApiController.php:140-150`.
   contact:
     name: XC_VM project
     url: https://github.com/Vateron-Media/XC_VM

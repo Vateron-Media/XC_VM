@@ -42,12 +42,16 @@ info:
     | MAG / Stalker box | MAC address cookie + bearer token from `handshake` (`/c/portal.php`, `/stalker_portal/...`) |
     | Enigma2 box | MAC/device registration (`enigma2.php`) |
     | Admin / reseller REST | `api_key` query parameter (named `xct_` token or legacy per-user key) on `/{access_code}/?action=...`; the access code's IP whitelist is enforced by nginx |
-    | Load-balancer nodes | Shared cluster secret (`/cluster/v1`); signed `node.rpc` (legacy `api.php` on nodes older than 2.7.0) |
+    | Load-balancer nodes | Per-node identity and a rotating derived token; authenticated `/cluster/v1` requests carry a MAC and encrypted body. MAIN queues signed `node.rpc` commands for the node to collect. |
 
     ## Error model
 
     - `player_api.php` / `panel_api.php` **never** use HTTP status for auth failure. They answer **200** with
       `{"user_info":{"auth":0,"status":"...","message":"..."}}`. Always check `user_info.auth`.
+      If `disable_player_api` is on, both answer `status: "Disabled"` and
+      `message: "Player API has been disabled."`; `legacy_panel_api` separately controls `/panel_api.php`.
+      At the audited post-tag 2.7.4 source commit, an IP, country, User-Agent or ISP line restriction
+      answers `status: "Disabled"`, `message: "Access denied by line restrictions."`.
     - `get.php`, `xmltv.php` and the media endpoints answer a bare **nginx-style 404 page** for nearly every
       error (bad credentials, expired, banned, wrong type…), so apps cannot tell errors apart. With the panel
       setting `debug_show_errors` on, the page names the error code instead.
@@ -2040,8 +2044,11 @@ paths:
         Serves the pre-built XMLTV file for the line's bouquet set. The EPG cron writes one file per distinct
         bouquet combination, `EPG_PATH/epg_<sha256(sorted bouquet ids joined by "_")>.xml`, and falls back to
         `epg_all.xml`; with `gzip=1` the `.xml.gz` sibling is sent. The file is streamed in 1 MB chunks.
-        Aliases: `/xmltv`, `/epg.php`, `/epg`, `/api/epg`, `/epg/{username}/{password}` and
+        Aliases: `/epg.php`, `/epg`, `/api/epg`, `/epg/{username}/{password}` and
         `/epg/{username}/{password}/gz` (sets `gzip=1`). The `x-tvg-url` in M3U playlists points to the `/epg/` form.
+        `legacy_xmltv=0` rejects the `/xmltv.php` spelling with `LEGACY_EPG_DISABLED`;
+        `disable_xmltv` blocks ordinary lines and `disable_xmltv_restreamer` blocks restreamers
+        with `EPG_DISABLED`. These settings do not rename the `/epg` aliases.
 
         **Format:** `<tv generator-info-name="{server_name}">` with one `<channel id="{epg_channel_id}">`
         (`display-name`, optional `icon`) per stream that has EPG, then `<programme start stop channel>` with

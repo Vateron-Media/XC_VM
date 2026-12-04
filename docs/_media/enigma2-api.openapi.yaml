@@ -20,7 +20,12 @@ info:
     | MAG / Stalker box | MAC address cookie + bearer token from `handshake` (`/c/portal.php`, `/stalker_portal/...`) |
     | Enigma2 box | MAC/device registration (`enigma2.php`) |
     | Admin / reseller REST | `api_key` query parameter (named `xct_` token or legacy per-user key) on `/{access_code}/?action=...`; the access code's IP whitelist is enforced by nginx |
-    | Load-balancer nodes | Shared cluster secret (`/cluster/v1`); signed `node.rpc` (legacy `api.php` on nodes older than 2.7.0) |
+    | Load-balancer nodes | Per-node identity and a rotating derived token; authenticated `/cluster/v1` requests carry a MAC and encrypted body. MAIN queues signed `node.rpc` commands for the node to collect. |
+
+    At the audited post-tag 2.7.4 source commit, `enigma2.php` and XPlugin authentication
+    also apply the line's IP, country, User-Agent and ISP restrictions when configured.
+    XPlugin rejects disabled, banned or expired paired lines before issuing a watchdog token.
+    See `Enigma2ApiController.php:110-117` and `XPluginApiController.php:118-131`.
 
     ## Notation
 
@@ -774,8 +779,10 @@ paths:
         Looks up the Enigma2 device by uppercased `mac` (`UserRepository::getE2Info`,
         src/Domain/User/UserRepository.php:652). Unknown MAC → `checkBruteforce(null, MAC)` (counts distinct
         failed MACs per IP against `bruteforce_mac_attempts`) then `INVALID_CREDENTIALS` 404 page.
-        If the device has `lock_device=1` and a stored `modem_mac` that differs from `mmac` → brute-force count
-        and `E2_DEVICE_LOCK_FAILED` 404 page.
+        `mmac` must be a syntactically valid MAC even when the device is not locked. A locked
+        device must also match its stored `modem_mac`; otherwise the request counts as a
+        brute-force failure and returns an `E2_DEVICE_LOCK_FAILED` 404 page. Disabled, banned
+        or expired paired lines and violated line restrictions return `INVALID_CREDENTIALS`.
 
         **Side effects:** updates the `enigma2_devices` row: `original_mac`=cmac, `dns`=dn (or `-`),
         `key_auth`=User-Agent, `lversion`=base64-decoded lversion, `watchdog_timeout`=random 60-70,
@@ -802,8 +809,8 @@ paths:
             example: 00:1D:EC:0A:3F:21
         - name: mmac
           in: query
-          required: false
-          description: Modem MAC; must match the stored one when the device is locked.
+          required: true
+          description: Valid modem MAC; must also match the stored one when the device is locked.
           schema:
             type: string
         - name: ip

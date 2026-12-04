@@ -63,7 +63,11 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.details
   - pymdownx.tabbed:
       alternate_style: true
@@ -92,8 +96,12 @@ plugins:
           # i18n plugin maps each English nav title to its Russian label here.
           nav_translations:
             Home: Главная
-            User Guide: Руководство пользователя
+            User Guides: Руководства пользователя
             Administration: Администрирование
+            Install and First Sign-in: Установка и первый вход
+            Live Streams and EPG: Трансляции и EPG
+            Subscriber Lines: Линии абонентов
+            Combining EPG Sources: Объединение источников EPG
             SSL Certificate Generation: Генерация SSL-сертификата
             Updating a Server: Обновление сервера
             Upgrading PHP to 8.3: Обновление PHP до 8.3
@@ -118,8 +126,10 @@ plugins:
             Restreaming YouTube: Рестрим YouTube
             Custom FFmpeg Commands: Свои команды FFmpeg
             Your Own FFmpeg Build: Своя сборка FFmpeg
-            Developer Guide: Руководство разработчика
+            Developer Docs: Документация разработчика
             Architecture: Архитектура
+            Documentation Audit: Аудит документации
+            Security Dependency Inventory: Проверка зависимостей безопасности
             Architecture Overview: Обзор архитектуры
             Autoloading (PSR-4): Автозагрузка (PSR-4)
             Bootstrap Contexts: Контексты бутстрапа
@@ -164,14 +174,17 @@ plugins:
 
 nav:
   - Home: en/README.md
-  - User Guide:
+  - User Guides:
       - Administration:
+          - Install and First Sign-in: en/administration/first-start.md
+          - Live Streams and EPG: en/administration/streams-and-epg.md
+          - Subscriber Lines: en/administration/lines.md
+          - Combining EPG Sources: en/epg-merge.md
           - SSL Certificate Generation: en/administration/ssl-generation.md
           - Updating a Server: en/administration/server-update.md
           - Upgrading PHP to 8.3: en/administration/php-8.3-upgrade.md
           - MAIN and Load Balancers: en/administration/main-lb-cluster.md
           - Server Diagnostics: en/administration/server-diagnostics.md
-          - Update Mechanism: en/administration/update-system.md
           - Panel Tools: en/administration/panel-tools.md
           - Reseller System: en/administration/reseller-system.md
           - Reseller Bouquets: en/administration/reseller-bouquets.md
@@ -179,8 +192,6 @@ nav:
           - Backup Strategy: en/administration/backup-strategy.md
           - Active Codes and Category Templates: en/guides/active-codes-and-category-templates.md
           - Operations: en/administration/operations.md
-      - API Reference:
-          - Interactive API (Swagger): en/api/swagger.md
       - Customization:
           - UI Translations: en/guides/translations.md
       - Diagnostics:
@@ -194,8 +205,11 @@ nav:
           - Restreaming YouTube: en/info/youtube-restream.md
           - Custom FFmpeg Commands: en/info/custom-ffmpeg-command.md
           - Your Own FFmpeg Build: en/info/custom-ffmpeg-build.md
-  - Developer Guide:
+  - Developer Docs:
+      - API Reference:
+          - Interactive API (Swagger): en/api/swagger.md
       - Architecture:
+          - Documentation Audit: en/development/documentation-audit.md
           - Architecture Overview: en/development/architecture.md
           - Autoloading (PSR-4): en/development/autoloader.md
           - Bootstrap Contexts: en/development/bootstrap-contexts.md
@@ -234,6 +248,8 @@ nav:
           - Ministra STB Emulation: en/guides/ministra-browser-emulation.md
           - UCS Integration: en/guides/ucs-integration.md
       - Build & Release:
+          - Update Mechanism: en/administration/update-system.md
+          - Security Dependency Inventory: en/development/dependency-inventory.md
           - Build System (MAIN vs LB): en/builds/build_system.md
           - Pre-release Checklist: en/builds/updates_checklist.md
           - Patch Builds: en/builds/patch_builds.md
