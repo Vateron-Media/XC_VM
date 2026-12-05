@@ -50,6 +50,13 @@ final class VodItemImporterHelpersTest extends TestCase {
         $this->assertSame(array('Ann'), VodItemImporter::extractTopDirectors($rCredits));
     }
 
+    public function testExtractTopDirectorsAcceptsTmdbCrewWithoutKnownDepartment(): void {
+        $this->assertSame(['Ann'], VodItemImporter::extractTopDirectors(['crew' => [
+            ['name' => 'Ann', 'department' => 'Directing'],
+            ['name' => 'Bob', 'department' => 'Acting'],
+        ]]));
+    }
+
     public function testExtractTopDirectorsCapsAtTheLimit(): void {
         $rCrew = array();
         foreach (range(1, 6) as $i) {

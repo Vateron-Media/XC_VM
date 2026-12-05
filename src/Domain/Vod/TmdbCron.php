@@ -159,7 +159,7 @@ class TmdbCron {
 			$rTMDBID = $rStream['tmdb_id'];
 		} else {
 			if ((string) $rStream['movie_properties'] !== '') {
-				$rTMDBID = intval(json_decode($rStream['movie_properties'], true)['tmdb_id']);
+				$rTMDBID = intval(json_decode($rStream['movie_properties'], true)['tmdb_id'] ?? 0);
 			} else {
 				$rTMDBID = 0;
 			}
@@ -187,7 +187,7 @@ class TmdbCron {
 					$rTitle .= $rRelease['season'];
 				}
 
-				$rYear = $rRelease['year'];
+				$rYear = $rRelease['year'] ?? null;
 				if (!$rTitle) {
 					$rTitle = $rStreamTitle;
 				}
@@ -480,7 +480,7 @@ class TmdbCron {
 		$rShow = $rTMDB->getTVShow($rSeries['tmdb_id']);
 		$rShowData = json_decode($rShow->getJSON(), true);
 
-		if (!isset($rShowData['name'])) {
+		if (!isset($rShowData['name'], $rShowData['id'])) {
 			return;
 		}
 
@@ -508,41 +508,47 @@ class TmdbCron {
 				. 'E' . sprintf('%02d', $rReleaseEpisode);
 		}
 
-		$rEpisodes  = json_decode($rTMDB->getSeason($rShowData['id'], intval($rReleaseSeason))->getJSON(), true);
+		$rEpisodes = json_decode($rTMDB->getSeason($rShowData['id'], intval($rReleaseSeason))->getJSON(), true);
+		if (!is_array($rEpisodes['episodes'] ?? null)) {
+			return; // A missing season response must not complete the refresh queue item.
+		}
 		$rProperties = [];
 		$rDownloadImages = SettingsManager::getBool('download_images');
 
 		foreach ($rEpisodes['episodes'] as $rEpisode) {
-			if (intval($rEpisode['episode_number']) == $rReleaseEpisode) {
+			if (is_array($rEpisode) && isset($rEpisode['id'], $rEpisode['episode_number']) && intval($rEpisode['episode_number']) == $rReleaseEpisode) {
 				$rImage = null;
-				if ((string) $rEpisode['still_path'] !== '') {
+				if ((string) ($rEpisode['still_path'] ?? '') !== '') {
 					$rImage = 'https://image.tmdb.org/t/p/w1280' . $rEpisode['still_path'];
 					if ($rDownloadImages) {
 						$rImage = ImageUtils::downloadImage($rImage, 5);
 					}
 				}
-				if ((string) $rEpisode['name'] !== '') {
+				if ((string) ($rEpisode['name'] ?? '') !== '') {
 					$rTitle .= ' - ' . $rEpisode['name'];
 				}
-				$rSeconds = intval($rShowData['episode_run_time'][0]) * 60;
+				$rSeconds = intval($rShowData['episode_run_time'][0] ?? 0) * 60;
 				$rProperties = [
 					'tmdb_id'       => $rEpisode['id'],
-					'release_date'  => $rEpisode['air_date'],
-					'plot'          => $rEpisode['overview'],
+					'release_date'  => $rEpisode['air_date'] ?? '',
+					'plot'          => $rEpisode['overview'] ?? '',
 					'duration_secs' => $rSeconds,
 					'duration'      => sprintf('%02d:%02d:%02d', $rSeconds / 3600, ($rSeconds / 60) % 60, $rSeconds % 60),
 					'movie_image'   => $rImage,
 					'video'         => [],
 					'audio'         => [],
 					'bitrate'       => 0,
-					'rating'        => $rEpisode['vote_average'],
+					'rating'        => $rEpisode['vote_average'] ?? 0,
 					'season'        => $rReleaseSeason,
 				];
-				if (strlen($rProperties['movie_image'][0]) == 0) {
+				if ($rImage === null) {
 					unset($rProperties['movie_image']);
 				}
 				break;
 			}
+		}
+		if ($rProperties === []) {
+			return;
 		}
 
 		$db->query('UPDATE `watch_refresh` SET `status` = 1 WHERE `id` = ?;', $row['id']);

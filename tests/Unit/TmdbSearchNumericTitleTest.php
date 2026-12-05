@@ -39,4 +39,10 @@ final class TmdbSearchNumericTitleTest extends TestCase {
 		$rClient = new FakeTmdbClient(['searchMovie' => fn() => [new Movie(['id' => 7, 'title' => 'Heat'])]]);
 		$this->assertSame([7], array_column(TmdbApiService::search('Heat', 'movie', null, null, $rClient)['data'], 'id'));
 	}
+
+	public function testMovieWithoutTrailerDataHasNoTrailer(): void {
+		$rMovie = new Movie(['id' => 7, 'title' => 'Heat']);
+		$this->assertSame([], $rMovie->getTrailers());
+		$this->assertSame('', $rMovie->getTrailer());
+	}
 }

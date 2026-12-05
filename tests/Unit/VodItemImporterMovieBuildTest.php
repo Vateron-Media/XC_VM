@@ -73,6 +73,19 @@ final class VodItemImporterMovieBuildTest extends TestCase {
         $this->assertSame(8.2, $rBuilt['importArray']['rating']);
     }
 
+    public function testMissingTmdbArtworkDoesNotProduceBrokenImageUrls(): void {
+        $rMatch = new Movie(array('id' => 603));
+        $rTMDB = new FakeTmdbClient(array('getMovie' => fn() => $this->movieFixture(array('poster_path' => null, 'backdrop_path' => null))));
+
+        $rBuilt = VodItemImporter::buildMovieImportArray(
+            $rTMDB, $rMatch, $this->threadData(), array('download_images' => false),
+            array(1 => array(), 2 => array()), '/media/movie.mkv', 1, array(), array(), array(), null
+        );
+
+        $this->assertSame('', $rBuilt['importArray']['movie_properties']['movie_image']);
+        $this->assertSame([], $rBuilt['importArray']['movie_properties']['backdrop_path']);
+    }
+
     public function testBuildsMoviePropertiesFromCastCrewAndGenres(): void {
         $rMatch = new Movie(array('id' => 603));
         $rTMDB = new FakeTmdbClient(array('getMovie' => fn() => $this->movieFixture()));
@@ -88,6 +101,17 @@ final class VodItemImporterMovieBuildTest extends TestCase {
         $this->assertSame('Action, Science Fiction', $rProps['genre']);
         $this->assertSame('United States of America', $rProps['country']);
         $this->assertSame(8160, $rProps['duration_secs']); // 136 min * 60
+    }
+
+    public function testMovieWithoutTmdbCreditsKeepsEmptyCastAndDirector(): void {
+        $rMatch = new Movie(array('id' => 603));
+        $rTMDB = new FakeTmdbClient(array('getMovie' => fn() => $this->movieFixture(array('credits' => null))));
+        $rBuilt = VodItemImporter::buildMovieImportArray(
+            $rTMDB, $rMatch, $this->threadData(), array('download_images' => false),
+            array(1 => array(), 2 => array()), '/media/movie.mkv', 1, array(), array(), array(), null
+        );
+        $this->assertSame('', $rBuilt['importArray']['movie_properties']['cast'] ?? null);
+        $this->assertSame('', $rBuilt['importArray']['movie_properties']['director'] ?? null);
     }
 
     public function testResolvesCategoryAndBouquetIdsFromGenresWhenNoneGiven(): void {
