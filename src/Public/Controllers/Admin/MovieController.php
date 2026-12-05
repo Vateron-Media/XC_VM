@@ -38,13 +38,15 @@ class MovieController extends BaseAdminController {
 		}
 
 		$rServerTree = [
-			['id' => 'source', 'parent' => '#', 'text' => "<span class='badge bg-success'>Online</span>", 'icon' => 'icon-base ti tabler-player-play', 'state' => ['opened' => false]],
-			['id' => 'offline', 'parent' => '#', 'text' => "<span class='badge bg-secondary'>Offline</span>", 'icon' => 'icon-base ti tabler-player-stop', 'state' => ['opened' => true]],
+			['id' => 'source', 'parent' => '#', 'text' => "<span class='badge bg-primary'>" . htmlspecialchars(Translator::get('selected'), ENT_QUOTES) . '</span>', 'icon' => 'icon-base ti tabler-circle-check', 'state' => ['opened' => true]],
+			['id' => 'offline', 'parent' => '#', 'text' => "<span class='badge bg-secondary'>" . htmlspecialchars(Translator::get('available'), ENT_QUOTES) . '</span>', 'icon' => 'icon-base ti tabler-list', 'state' => ['opened' => true]],
 		];
 		$rServerNode = static function (array $rServer, string $rParent): array {
 			$rName = htmlspecialchars((string) ($rServer['server_name'] ?? ''), ENT_QUOTES);
+			$rOnline = !empty($rServer['server_online']);
+			$rStatus = htmlspecialchars(Translator::get($rOnline ? 'online' : 'offline'), ENT_QUOTES);
 
-			return ['id' => $rServer['id'], 'parent' => $rParent, 'text' => $rName, 'icon' => 'icon-base ti tabler-server', 'state' => ['opened' => true]];
+			return ['id' => $rServer['id'], 'parent' => $rParent, 'text' => $rName . " <span class='badge bg-label-" . ($rOnline ? 'success' : 'danger') . "'>" . $rStatus . '</span>', 'icon' => 'icon-base ti ' . ($rOnline ? 'tabler-server' : 'tabler-server-off'), 'state' => ['opened' => true]];
 		};
 		$activeStreamingServers = [];
 		$rMovie = null;

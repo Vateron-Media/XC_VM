@@ -579,7 +579,16 @@ LayoutRenderer::renderFooter('admin');
         var scannedSource = '';
         function scanMovieTracks(force) {
             var source = $('#stream_source').val().trim();
-            if (!source || (!force && source === scannedSource)) return;
+            if (!source) {
+                scannedSource = '';
+                $('#movie-tracks-status').text('Select a local video file.');
+                ['video', 'audio', 'subtitle'].forEach(function(kind) {
+                    $('#movie-' + kind + '-list').empty();
+                    $('#movie-' + kind + '-count').text('0');
+                });
+                return;
+            }
+            if (!force && source === scannedSource) return;
             scannedSource = source;
             $('#movie-tracks-status').text('Scanning source file…');
             ['video', 'audio', 'subtitle'].forEach(function(kind) {

@@ -623,6 +623,7 @@ class StreamService {
 	 * @return array ['status' => STATUS_* constant, ...].
 	 */
 	public static function massEdit(array $rData) {
+		$rServerTree = null;
 		if (isset($rData['c_server_tree'])) {
 			$rServerTree = is_string($rData['server_tree_data'] ?? null) ? json_decode($rData['server_tree_data'], true) : null;
 			if (!is_array($rServerTree)) {

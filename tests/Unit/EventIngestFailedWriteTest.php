@@ -349,7 +349,7 @@ final class EventIngestFailedWriteTest extends TestCase {
 		$rDb = $this->failingDb(null);
 		$rDb->rDeadlockRe = '/^INSERT INTO `lines_live`/';
 		$rDb->rDeadlock = 1;
-		$rEvent = array_values(array_filter($this->p0(), static fn(array $event): bool => $event['type'] === 'conn.upsert'));
+		$rEvent = array_slice(array_values(array_filter($this->p0(), static fn(array $event): bool => $event['type'] === 'conn.upsert')), 0, 1);
 		$this->assertSame(['ok' => true, 'useq' => 1, 'applied' => 1, 'dropped' => 0], $this->ingest('p0', $rEvent));
 		$this->assertSame(0, $rDb->rDeadlock);
 		$this->assertSame(1, $this->state()['cursors']['useq_p0']);

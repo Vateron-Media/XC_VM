@@ -11,6 +11,7 @@ use XcVm\Core\Cache\FileCache;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Diagnostics\DiagnosticsService;
 use XcVm\Core\Process\ProcessManager;
+use XcVm\Core\Process\ProcessRunner;
 use XcVm\Core\Util\StreamUtils;
 use XcVm\Domain\Stream\ConnectionTracker;
 use XcVm\Domain\Stream\NodeStreams;
@@ -262,7 +263,7 @@ class StreamsCronJob implements CommandInterface {
 					}
 					if ($rStream['tv_archive_server_id'] == SERVER_ID && !ProcessManager::isNamedProcessRunning($rStream['tv_archive_pid'], 'TVArchive', $rStream['stream_id'])) {
 						echo 'Start TV Archive...' . "\n";
-						shell_exec(PHP_BIN . ' ' . MAIN_HOME . 'console.php archive ' . intval($rStream['stream_id']) . ' >/dev/null 2>/dev/null & echo $!');
+						ProcessRunner::start([PHP_BIN, MAIN_HOME . 'console.php', 'archive', (string) intval($rStream['stream_id'])]);
 					}
 
 					foreach (glob(STREAMS_PATH . $rStream['stream_id'] . '_*.ts.enc') as $rFile) {

@@ -51,8 +51,8 @@ final class VodImportLog {
 		}
 
 		$rPayload = json_decode((string) $rRow['payload'], true);
-		$rExpectedType = (int) $rRow['type'] === 1 ? 'movie' : ((int) $rRow['type'] === 2 ? 'series' : '');
-		if (!is_array($rPayload) || $rExpectedType === '' || ($rPayload['type'] ?? '') !== $rExpectedType || !is_string($rPayload['file'] ?? null) || $rPayload['file'] === '') {
+		$rPayloadType = $rExpectedType === 1 ? 'movie' : 'series';
+		if (!is_array($rPayload) || ($rPayload['type'] ?? '') !== $rPayloadType || !is_string($rPayload['file'] ?? null) || $rPayload['file'] === '') {
 			return false;
 		}
 

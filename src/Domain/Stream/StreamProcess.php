@@ -3035,6 +3035,8 @@ class StreamProcess {
 					}
 
 					// A concurrent cache cleanup is a miss; probe the source and replace the cache.
+					// md5() names an existing cache entry; it provides no authentication or integrity guarantee.
+					// nosemgrep: php.lang.security.weak-crypto.weak-crypto
 					$rCachedProbe = $rFromCache ? FileCache::getCache(md5($rSource), 300) : false;
 					if (is_array($rCachedProbe) && (isset($rCachedProbe['streams']) || isset($rCachedProbe['codecs']))) {
 						$rFFProbeOutput = $rCachedProbe;

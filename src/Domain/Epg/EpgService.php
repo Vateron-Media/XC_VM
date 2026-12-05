@@ -256,7 +256,8 @@ class EpgService {
 	 */
 	public static function getProgramme(mixed $rStreamID, mixed $rProgrammeID) {
 		if ((!is_int($rStreamID) && !(is_string($rStreamID) && ctype_digit($rStreamID)))
-			|| (!is_int($rProgrammeID) && !(is_string($rProgrammeID) && ctype_digit($rProgrammeID)))) {
+			|| (!is_int($rProgrammeID) && !(is_string($rProgrammeID) && ctype_digit($rProgrammeID)))
+		) {
 			return null;
 		}
 		$rStreamID = (int) $rStreamID;

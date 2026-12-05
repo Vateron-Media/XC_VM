@@ -56,11 +56,11 @@ if (!empty($rRequestData['uitoken'])) {
 }
 $rRequestData = RequestManager::getAll(); // A uitoken may have supplied stream, start and duration.
 
-if (empty($rRequestData['stream']) || !in_array($rRequestData['extension'] ?? null, ['m3u8', 'ts'], true)
-	|| (empty($rRequestData['segment']) && (!isset($rRequestData['start'], $rRequestData['duration'])
-		|| (!is_string($rRequestData['start']) && !is_int($rRequestData['start']))
-		|| !preg_match('/^(\d{1,10}|\d{8}-\d{1,2}|\d{4}-\d{1,2}-\d{1,2}:\d{1,2}-\d{1,2}(?:[:-]\d{1,2})?)$/D', (string) $rRequestData['start'])
-		|| !is_numeric($rRequestData['duration']) || (int) $rRequestData['duration'] <= 0))) {
+$rValidRange = isset($rRequestData['start'], $rRequestData['duration'])
+	&& (is_string($rRequestData['start']) || is_int($rRequestData['start']))
+	&& (bool) preg_match('/^(\d{1,10}|\d{8}-\d{1,2}|\d{4}-\d{1,2}-\d{1,2}:\d{1,2}-\d{1,2}(?:[:-]\d{1,2})?)$/D', (string) $rRequestData['start'])
+	&& is_numeric($rRequestData['duration']) && (int) $rRequestData['duration'] > 0;
+if (empty($rRequestData['stream']) || !in_array($rRequestData['extension'] ?? null, ['m3u8', 'ts'], true) || (empty($rRequestData['segment']) && !$rValidRange)) {
 	generate404();
 }
 

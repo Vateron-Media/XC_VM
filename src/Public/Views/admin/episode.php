@@ -390,7 +390,16 @@ LayoutRenderer::renderFooter('admin');
             var scannedSource = '';
             function scanEpisodeTracks(force) {
                 var source = $('#stream_source').val().trim();
-                if (!source || (!force && source === scannedSource)) return;
+                if (!source) {
+                    scannedSource = '';
+                    $('#episode-tracks-status').text('Select a local video file.');
+                    ['video', 'audio', 'subtitle'].forEach(function(kind) {
+                        $('#episode-' + kind + '-list').empty();
+                        $('#episode-' + kind + '-count').text('0');
+                    });
+                    return;
+                }
+                if (!force && source === scannedSource) return;
                 scannedSource = source;
                 $('#episode-tracks-status').text('Scanning source file…');
                 ['video', 'audio', 'subtitle'].forEach(function(kind) {

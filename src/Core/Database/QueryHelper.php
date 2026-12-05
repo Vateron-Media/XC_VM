@@ -77,7 +77,8 @@ class QueryHelper {
 			// not to the bound values of the INSERT.
 			if (!array_key_exists($rRow['column_name'], $rData)
 				&& in_array($rRow['data_type'], ['timestamp', 'datetime'], true)
-				&& preg_match('/^current_timestamp(?:\(\d*\))?$/i', (string) $rRow['column_default'])) {
+				&& preg_match('/^current_timestamp(?:\(\d*\))?$/i', (string) $rRow['column_default'])
+			) {
 				continue;
 			}
 			if ($rRow['column_default'] != 'NULL') {

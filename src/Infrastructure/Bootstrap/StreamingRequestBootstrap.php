@@ -65,7 +65,7 @@ class StreamingRequestBootstrap {
 				define('HOST', trim(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]));
 			}
 
-			if (is_array($rSettings) && !empty($rSettings['verify_host'])) {
+			if (!empty($rSettings['verify_host'])) {
 				// No list (none built yet, or none on this node): hosts pass, as in HostVerificationStage.
 				$rData = is_file(CACHE_TMP_PATH . 'allowed_domains') ? file_get_contents(CACHE_TMP_PATH . 'allowed_domains') : false;
 				$rAllowedDomains = $rData === false ? [] : (igbinary_unserialize($rData) ?: []);

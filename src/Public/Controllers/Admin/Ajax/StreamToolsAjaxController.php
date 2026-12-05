@@ -47,6 +47,7 @@ class StreamToolsAjaxController extends BaseAjaxController {
 		}
 		$this->ok(['tracks' => FFprobeRunner::listTracks($rResult)]);
 	}
+
 	/** action=review_selection — resolve created-channel source streams for review. */
 	public function reviewSelection(): never {
 		$this->requireXhr();

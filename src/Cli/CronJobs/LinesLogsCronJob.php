@@ -67,7 +67,8 @@ class LinesLogsCronJob implements CommandInterface {
 
 		if (file_exists($rClaimed)) {
 			$rCount += $this->parseLog($rClaimed);
-			if (file_exists($rClaimed)) {
+			clearstatcache(true, $rClaimed);
+			if (@stat($rClaimed) !== false) {
 				return $rCount;
 			}
 		}
