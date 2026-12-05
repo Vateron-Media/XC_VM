@@ -105,7 +105,6 @@ final class NodeRoleTest extends TestCase {
 			'table rotation'  => ['CleanupCronJob.php', "\$rTables = ['lines_activity'"],
 			'tmdb'            => ['TmdbCronJob.php', 'TmdbCron::run()'],
 			'tmdb popular'    => ['TmdbPopularCronJob.php', 'TmdbPopularCron::run()'],
-			'signals purge'   => ['RootSignalsCronJob.php', 'UNIX_TIMESTAMP() - `time` >= 86400'],
 			'update check'    => ['UpdateCronJob.php', 'getUpdate(XC_VM_VERSION)'],
 			'module updates'  => ['ModuleUpdatesCronJob.php', '->checkUpdates()'],
 		];

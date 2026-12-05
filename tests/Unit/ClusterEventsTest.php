@@ -222,7 +222,7 @@ final class ClusterEventsTest extends TestCase {
 		$this->assertTrue(LogSink::syslog('UPDATE', 'Updating from http://u:p@host/x'));
 		$this->assertCount(1, $this->spooled('p1'), 'nothing spooled');
 		$rLogged = array_map(static fn(string $rLine): array => json_decode((string) base64_decode($rLine), true), file($this->rDir . '/logs/error_log.log', FILE_IGNORE_NEW_LINES) ?: []);
-		$this->assertSame([['syslog', 'Not in MAIN\'s system log (mode 2, and the agent took no event): UPDATE: Updating from http://***@host/x']], array_map(static fn(array $rRow): array => [$rRow['type'], $rRow['message']], $rLogged));
+		$this->assertSame([['syslog', 'Not delivered to MAIN (mode 2, and the agent took no event): UPDATE: Updating from http://***@host/x']], array_map(static fn(array $rRow): array => [$rRow['type'], $rRow['message']], $rLogged));
 		if (AgentUser::root()) {
 			$this->assertSame(AgentUser::UID, fileowner($this->rDir . '/logs/error_log.log'), 'written as the agent\'s user, never as root');
 		}

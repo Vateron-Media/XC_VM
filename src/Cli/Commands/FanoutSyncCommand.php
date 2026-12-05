@@ -309,7 +309,7 @@ class FanoutSyncCommand implements CommandInterface {
 
 		$rDivergenceRows = $rLiveRows = [];
 		foreach ($rConns as $rConn) {
-			if (!is_array($rConn) || empty($rConn['uuid'])) {
+			if (!is_array($rConn) || !is_string($rConn['uuid'] ?? null) || !preg_match(DivergenceSink::UUID, $rConn['uuid'])) {
 				continue;
 			}
 			$rUUID = $rConn['uuid'];
@@ -327,16 +327,18 @@ class FanoutSyncCommand implements CommandInterface {
 			// clamps to 0), stored as a positive shortfall — matches legacy.
 			$rDivergence = DivergenceSink::of(intval($rRates[$rUUID]), $rExpectedKBs);
 
-			$rDivergenceRows[] = "('" . $rUUID . "', " . $rDivergence . ')';
+			$rDivergenceRows[$rUUID] = "('" . $rUUID . "', " . $rDivergence . ')';
 			if (!$rRedisMode && !empty($rConn['activity_id'])) {
-				$rLiveRows[] = '(' . intval($rConn['activity_id']) . ', ' . $rDivergence . ')';
+				$rLiveRows[(int) $rConn['activity_id']] = '(' . intval($rConn['activity_id']) . ', ' . $rDivergence . ')';
 			}
 		}
 
 		if (count($rDivergenceRows) > 0) {
+			ksort($rDivergenceRows, SORT_STRING);
 			$db->query('INSERT INTO `lines_divergence`(`uuid`,`divergence`) VALUES ' . implode(',', $rDivergenceRows) . ' ON DUPLICATE KEY UPDATE `divergence`=VALUES(`divergence`);');
 		}
 		if (!$rRedisMode && count($rLiveRows) > 0) {
+			ksort($rLiveRows, SORT_NUMERIC);
 			$db->query('INSERT INTO `lines_live`(`activity_id`,`divergence`) VALUES ' . implode(',', $rLiveRows) . ' ON DUPLICATE KEY UPDATE `divergence`=VALUES(`divergence`);');
 		}
 	}

@@ -212,7 +212,7 @@ final class EventIngest {
 				} catch (\Throwable $rE) {
 					// A deadlock (SQLSTATE 40001) already rolled the whole
 					// transaction back; capture that before the rollback below.
-					$rDeadlock = method_exists($rDb, 'wasDeadlock') && $rDb->wasDeadlock();
+					$rDeadlock = (int) $rE->getCode() === 40001 || (method_exists($rDb, 'wasDeadlock') && $rDb->wasDeadlock());
 					self::$rAfterCommit = []; // nothing of the batch was kept: nothing follows it
 					if ($rTx) {
 						try {
