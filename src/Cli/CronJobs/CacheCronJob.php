@@ -85,10 +85,8 @@ class CacheCronJob implements CommandInterface {
 						}
 					}
 				}
-				// No sudo: this runs as xc_vm (service boot chowns tmp/ first),
-				// and xc_vm has no sudoers entry — sudo here would fail silently.
-				exec('rm -rf ' . TMP_PATH . '*');
-				exec('rm -rf ' . SIGNALS_PATH . '*');
+				// Rebuild cache files without deleting live logs, viewers or signals.
+				$rCache->flush();
 			}
 		}
 

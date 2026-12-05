@@ -328,6 +328,10 @@ class FileCache implements CacheInterface {
 	 */
 	protected function deserialize(string $data) {
 		if ($this->useIgbinary) {
+			// A cache written without the igbinary extension remains readable after it is enabled.
+			if (in_array(substr($data, 0, 2), ['a:', 's:', 'i:', 'd:', 'b:', 'N;'], true)) {
+				return @unserialize($data, ['allowed_classes' => false]);
+			}
 			$result = @igbinary_unserialize($data);
 			if ($result === false && $data !== igbinary_serialize(false)) {
 				return false;
