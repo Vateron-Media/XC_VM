@@ -61,6 +61,24 @@ final class SystemInfoGuardsTest extends TestCase {
 		$this->assertSame([['pid' => 777, 'memory' => '150 MiB']], SystemInfo::gpuProcesses($rGPU));
 	}
 
+	public function testGpuXmlMayOmitPowerReadings(): void {
+		$dir = sys_get_temp_dir() . '/xcvm-nvidia-smi-' . bin2hex(random_bytes(4));
+		mkdir($dir);
+		$binary = $dir . '/nvidia-smi';
+		$xml = '<?xml version="1.0"?><nvidia_smi_log><driver_version>550</driver_version><cuda_version>12</cuda_version><attached_gpus>1</attached_gpus><gpu><board_id>0</board_id><product_name>Test GPU</product_name><utilization><gpu_util>0 %</gpu_util></utilization><fb_memory_usage><used>0 MiB</used></fb_memory_usage><fan_speed>N/A</fan_speed><temperature><gpu_temp>40 C</gpu_temp></temperature><clocks><graphics_clock>100 MHz</graphics_clock></clocks><uuid>GPU-test</uuid><pci><pci_device>1</pci_device></pci></gpu></nvidia_smi_log>';
+		file_put_contents($binary, "#!/bin/sh\ncat <<'XML'\n" . $xml . "\nXML\n");
+		chmod($binary, 0700);
+		$path = getenv('PATH');
+		putenv('PATH=' . $dir . ':' . $path);
+		try {
+			$this->assertNull(SystemInfo::getGPUInfo()['gpus'][0]['power_readings']);
+		} finally {
+			putenv('PATH=' . $path);
+			unlink($binary);
+			rmdir($dir);
+		}
+	}
+
 	public function testGetStatsUsesTheGuardedHelpers(): void {
 		$rSource = (string) file_get_contents(MAIN_HOME . 'Core/Util/SystemInfo.php');
 

@@ -368,7 +368,7 @@ class SystemInfo {
 					$rJSON['gpu'] = [$rJSON['gpu']];
 				}
 				foreach ($rJSON['gpu'] as $rInstance) {
-					$rArray = ['name' => $rInstance['product_name'], 'power_readings' => $rInstance['power_readings'], 'utilisation' => $rInstance['utilization'], 'memory_usage' => $rInstance['fb_memory_usage'], 'fan_speed' => $rInstance['fan_speed'], 'temperature' => $rInstance['temperature'], 'clocks' => $rInstance['clocks'], 'uuid' => $rInstance['uuid'], 'id' => intval($rInstance['pci']['pci_device']), 'processes' => []];
+					$rArray = ['name' => $rInstance['product_name'], 'power_readings' => $rInstance['power_readings'] ?? null, 'utilisation' => $rInstance['utilization'], 'memory_usage' => $rInstance['fb_memory_usage'], 'fan_speed' => $rInstance['fan_speed'], 'temperature' => $rInstance['temperature'], 'clocks' => $rInstance['clocks'], 'uuid' => $rInstance['uuid'], 'id' => intval($rInstance['pci']['pci_device']), 'processes' => []];
 					$rArray['processes'] = self::gpuProcesses($rInstance);
 					$rGPU['gpus'][] = $rArray;
 				}
