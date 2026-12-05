@@ -17,6 +17,8 @@ class LogImportDb extends DatabaseHandler {
 	/** Refuse only the Nth INSERT INTO `lines_activity` (1-based; 0: none). */
 	public int $refuseActivityInsert = 0;
 	private int $activityInserts = 0;
+	public int $refuseLogsInsert = 0;
+	private int $logsInserts = 0;
 	/** @var list<list<mixed>> Bound values, one list per recorded statement. */
 	public array $params = [];
 	/** Runs once, on the first statement: stands in for a writer appending mid-import. */
@@ -36,6 +38,9 @@ class LogImportDb extends DatabaseHandler {
 		$this->queries[] = $query;
 		$this->params[] = array_slice(func_get_args(), 1);
 		if ($this->fail) {
+			return false;
+		}
+		if (str_starts_with($query, 'INSERT INTO `lines_logs`') && ++$this->logsInserts === $this->refuseLogsInsert) {
 			return false;
 		}
 		if (str_starts_with($query, 'INSERT INTO `lines_activity`') && ++$this->activityInserts === $this->refuseActivityInsert) {
@@ -269,7 +274,7 @@ class LogImportCronJobsTest extends TestCase {
 		$this->assertSame([1000, 1000, 500], array_map([self::class, 'tuples'], $this->db->startingWith(self::LOGS_INSERT)));
 	}
 
-	public function testLinesLogsFailedInsertDropsTheRows(): void {
+	public function testLinesLogsFailedInsertKeepsTheClaimForRetry(): void {
 		$this->db->fail = true;
 		$rFile = $this->spool('client_request.log', [$this->logRow(11), $this->logRow(12)]);
 
@@ -277,6 +282,32 @@ class LogImportCronJobsTest extends TestCase {
 
 		$this->assertCount(1, $this->db->startingWith(self::LOGS_INSERT));
 		$this->assertFileDoesNotExist($rFile);
+		$this->assertFileExists($rFile . '.import');
+		$this->db->fail = false;
+		$this->assertSame(2, $this->import(LinesLogsCronJob::class, $rFile));
+		$this->assertFileDoesNotExist($rFile . '.import');
+	}
+
+	public function testLinesLogsFailedClaimDoesNotOverwriteNewSpool(): void {
+		$this->db->fail = true;
+		$rFile = $this->spool('client_request.log', [$this->logRow(12)]);
+		$this->spool('client_request.log.import', [$this->logRow(11)]);
+
+		$this->assertSame(0, $this->import(LinesLogsCronJob::class, $rFile));
+		$this->assertSame([$this->logRow(11)], file($rFile . '.import', FILE_IGNORE_NEW_LINES));
+		$this->assertSame([$this->logRow(12)], file($rFile, FILE_IGNORE_NEW_LINES));
+	}
+
+	public function testLinesLogsRetryStartsAtTheFirstRefusedBatch(): void {
+		$this->db->refuseLogsInsert = 2;
+		$rFile = $this->spool('client_request.log', array_map(fn($i) => $this->logRow($i), range(1, 2500)));
+
+		$this->assertSame(1000, $this->import(LinesLogsCronJob::class, $rFile));
+		$this->assertSame(array_map(fn($i) => $this->logRow($i), range(1001, 2500)), file($rFile . '.import', FILE_IGNORE_NEW_LINES));
+
+		$this->db->refuseLogsInsert = 0;
+		$this->assertSame(1500, $this->import(LinesLogsCronJob::class, $rFile));
+		$this->assertFileDoesNotExist($rFile . '.import');
 	}
 
 	public function testOversizedRowsSplitTheBatch(): void {
