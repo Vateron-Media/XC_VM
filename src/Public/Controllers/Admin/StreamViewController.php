@@ -48,15 +48,16 @@ class StreamViewController extends BaseAdminController {
 		if ($rStream['type'] == 1) {
 			$rEPGData = EpgService::getChannelEpg($rStream);
 
-			if (0 < $rStream['vframes_server_id']) {
+			$rVServers = ServerRepository::getAll();
+			if (0 < $rStream['vframes_server_id'] && isset($rVServers[$rStream['vframes_server_id']])) {
 				$rExpires = time() + 3600;
 				$rTokenData = ['session_id' => session_id(), 'expires' => $rExpires, 'stream_id' => intval(RequestManager::get('id')), 'ip' => NetworkUtils::getUserIP()];
-				$rUIToken = ViewerKey::mint(json_encode($rTokenData), ServerRepository::getAll(), (int) $rStream['vframes_server_id'], SettingsManager::getAll());
+				$rUIToken = ViewerKey::mint(json_encode($rTokenData), $rVServers, (int) $rStream['vframes_server_id'], SettingsManager::getAll());
 				if (AdminHelpers::issecure()) {
-					$rVServer = ServerRepository::getAll()[$rStream['vframes_server_id']];
+					$rVServer = $rVServers[$rStream['vframes_server_id']];
 					$rImage = 'https://' . (($rVServer['domain_name'] ? $rVServer['domain_name'] : $rVServer['server_ip'])) . ':' . intval($rVServer['https_broadcast_port']) . '/admin/thumb?uitoken=' . $rUIToken;
 				} else {
-					$rVServer = ServerRepository::getAll()[$rStream['vframes_server_id']];
+					$rVServer = $rVServers[$rStream['vframes_server_id']];
 					$rImage = 'http://' . (($rVServer['domain_name'] ? $rVServer['domain_name'] : $rVServer['server_ip'])) . ':' . intval($rVServer['http_broadcast_port']) . '/admin/thumb?uitoken=' . $rUIToken;
 				}
 			}

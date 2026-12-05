@@ -108,6 +108,13 @@ PHP;
 		$this->assertSame([], $this->stored());
 	}
 
+	public function testArchivedLiveChannelAdvertisesShiftCatchup(): void {
+		$this->rDb->exec("UPDATE `streams` SET `tv_archive_server_id` = 1, `tv_archive_duration` = 7 WHERE `id` = 7");
+		$rList = $this->download(['cache_playlists' => 0]);
+		$this->assertStringContainsString('timeshift="7" catchup="shift" catchup-days="7"', $rList);
+		$this->assertSame(1, substr_count($rList, 'catchup="shift"'));
+	}
+
 	public function testAStoredListIsServedForItsTimeAndNocacheRefreshesIt(): void {
 		$rFirst = $this->download();
 		$this->assertCount(1, $this->stored());

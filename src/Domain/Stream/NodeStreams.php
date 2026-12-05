@@ -3,6 +3,7 @@
 namespace XcVm\Domain\Stream;
 
 use XcVm\Core\Cluster\AgentConnections;
+use XcVm\Core\Cluster\NodeRole;
 use XcVm\Core\Cluster\ReplicaStreamCache;
 use XcVm\Core\Cluster\ReplicaStreams;
 use XcVm\Core\Cluster\StreamRecords;
@@ -65,6 +66,9 @@ final class NodeStreams {
 	 */
 	public static function liveChecks(bool $rRedis, ?object $rDb = null): ?array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return null;
+			}
 			$rDb ??= DatabaseFactory::get();
 			if ($rRedis) {
 				$rRead = $rDb->query('SELECT t2.stream_display_name, t2.delay_minutes, t1.stream_started, t1.stream_info, t2.fps_restart, t1.stream_status, t1.progress_info, t1.stream_id, t1.monitor_pid, t1.on_demand, t1.server_stream_id, t1.pid, servers_attached.attached, t2.vframes_server_id, t2.vframes_pid, t2.tv_archive_server_id, t2.tv_archive_pid FROM `streams_servers` t1 INNER JOIN `streams` t2 ON t2.id = t1.stream_id AND t2.direct_source = 0 INNER JOIN `streams_types` t3 ON t3.type_id = t2.type LEFT JOIN (SELECT `stream_id`, COUNT(*) AS `attached` FROM `streams_servers` WHERE `parent_id` = ? AND `pid` IS NOT NULL AND `pid` > 0 AND `monitor_pid` IS NOT NULL AND `monitor_pid` > 0 GROUP BY `stream_id`) AS `servers_attached` ON `servers_attached`.`stream_id` = t1.`stream_id` WHERE (t1.pid IS NOT NULL OR t1.stream_status <> 0 OR t1.to_analyze = 1) AND t1.server_id = ? AND t3.live = 1', SERVER_ID, SERVER_ID);
@@ -122,6 +126,9 @@ final class NodeStreams {
 	 */
 	public static function proxied(?object $rDb = null): array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return [];
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rDb->query('SELECT `streams`.`id` FROM `streams` LEFT JOIN `streams_servers` ON `streams_servers`.`stream_id` = `streams`.`id` WHERE `streams`.`direct_source` = 1 AND `streams`.`direct_proxy` = 1 AND `streams_servers`.`server_id` = ? AND `streams_servers`.`pid` > 0;', SERVER_ID);
 			return $rDb->num_rows() > 0 ? $rDb->get_rows() : [];
@@ -148,6 +155,9 @@ final class NodeStreams {
 	 */
 	public static function onDemandIDs(?object $rDb = null): ?array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return null;
+			}
 			$rDb ??= DatabaseFactory::get();
 			if (!$rDb->query('SELECT `stream_id` FROM `streams_servers` WHERE `on_demand` = 1 AND `server_id` = ?;', SERVER_ID)) {
 				return null;
@@ -181,6 +191,9 @@ final class NodeStreams {
 	 */
 	public static function onDemandDue(int $rEvery, ?object $rDb = null): array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return [];
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rDb->query('SELECT `streams`.* FROM `streams` LEFT JOIN `streams_servers` ON `streams_servers`.`stream_id` = `streams`.`id` WHERE `streams_servers`.`pid` IS NULL AND `streams_servers`.`on_demand` = 1 AND `streams_servers`.`parent_id` IS NULL AND `streams`.`type` = 1 AND `streams`.`direct_source` = 0 AND `streams_servers`.`server_id` = ? AND (UNIX_TIMESTAMP() - (SELECT MAX(`date`) FROM `ondemand_check` WHERE `stream_id` = `streams`.`id` AND `server_id` = `streams_servers`.`server_id`) > ? OR (SELECT MAX(`date`) FROM `ondemand_check` WHERE `stream_id` = `streams`.`id` AND `server_id` = `streams_servers`.`server_id`) IS NULL);', SERVER_ID, $rEvery);
 			// As stored, as the start reads them (StreamSource): the scan probes the source the start opens.
@@ -318,6 +331,9 @@ final class NodeStreams {
 	 */
 	public static function createdChannels(?object $rDb = null): array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return [];
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rDb->query('SELECT * FROM `streams` t1 INNER JOIN `streams_servers` t3 ON t3.stream_id = t1.id LEFT JOIN `profiles` t2 ON t2.profile_id = t1.transcode_profile_id WHERE t1.type = 3 AND t3.server_id = ? AND t3.parent_id IS NULL;', SERVER_ID);
 			return $rDb->num_rows() > 0 ? self::remembered($rDb->get_rows()) : [];
@@ -345,6 +361,9 @@ final class NodeStreams {
 	 */
 	public static function recordingsDue(?object $rDb = null): array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return [];
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rDb->query('SELECT `id` FROM `recordings` WHERE `status` NOT IN (1,2) AND `source_id` = ? AND ((`start` <= UNIX_TIMESTAMP() AND `end` > UNIX_TIMESTAMP()) OR (`archive` = 1));', SERVER_ID);
 			return $rDb->num_rows() > 0 ? $rDb->get_rows() : [];
@@ -371,9 +390,14 @@ final class NodeStreams {
 	/** cron:vod: how many of this node's rows have an analysis due. */
 	public static function analysisCount(?object $rDb = null): int {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return 0;
+			}
 			$rDb ??= DatabaseFactory::get();
-			$rDb->query('SELECT COUNT(*) AS `count` FROM `streams_servers` WHERE `to_analyze` = 1 AND `server_id` = ?', SERVER_ID);
-			return (int) $rDb->get_row()['count'];
+			if (!$rDb->query('SELECT COUNT(*) AS `count` FROM `streams_servers` WHERE `to_analyze` = 1 AND `server_id` = ?', SERVER_ID)) {
+				return 0;
+			}
+			return (int) ($rDb->get_row()['count'] ?? 0);
 		}
 		$rCount = 0;
 		foreach (StreamRuntime::ids() as $rID) {
@@ -401,6 +425,9 @@ final class NodeStreams {
 	 */
 	public static function analysis(int $rStep, ?object $rDb = null): array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return [];
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rDb->query('SELECT t1.*,t2.* FROM `streams_servers` t1 INNER JOIN `streams` t2 ON t2.id = t1.stream_id AND t2.direct_source = 0 INNER JOIN `streams_types` t3 ON t3.type_id = t2.type AND t3.live = 0 WHERE t1.to_analyze = 1 AND t1.server_id = ? LIMIT ' . $rStep . ', ' . self::STEP, SERVER_ID);
 			return $rDb->num_rows() > 0 ? self::remembered($rDb->get_rows()) : [];
@@ -433,6 +460,9 @@ final class NodeStreams {
 	 */
 	public static function fileStreams(?object $rDb = null): ?array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return null;
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rStreams = [];
 			if (!$rDb->query('SELECT `id` FROM `streams` LEFT JOIN `streams_servers` ON `streams_servers`.`stream_id` = `streams`.`id` WHERE `streams`.`type` IN (1,3,4) AND `streams_servers`.`server_id` = ?;', SERVER_ID)) {
@@ -455,6 +485,9 @@ final class NodeStreams {
 	 */
 	public static function archives(?object $rDb = null): ?array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return null;
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rArchive = [];
 			if (!$rDb->query('SELECT `id`, `tv_archive_duration` FROM `streams` WHERE `type` = 1 AND `tv_archive_server_id` = ? AND `tv_archive_duration` > 0;', SERVER_ID)) {
@@ -477,6 +510,9 @@ final class NodeStreams {
 	 */
 	public static function createdIDs(?object $rDb = null): ?array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return null;
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rCreated = [];
 			if (!$rDb->query('SELECT `id` FROM `streams` LEFT JOIN `streams_servers` ON `streams_servers`.`stream_id` = `streams`.`id` WHERE `streams`.`type` = 3 AND `streams_servers`.`server_id` = ?;', SERVER_ID)) {
@@ -500,6 +536,9 @@ final class NodeStreams {
 	 */
 	public static function vodChecks(?object $rDb = null): ?array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return null;
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rDb->query('SELECT `server_stream_id`, `id`, `target_container`, `movie_properties`, `stream_status` FROM `streams` LEFT JOIN `streams_servers` ON `streams_servers`.`stream_id` = `streams`.`id` WHERE `server_id` = ? AND `type` IN (2,5) AND `streams`.`direct_source` = 0 AND `streams_servers`.`pid` > 0;', SERVER_ID);
 			return $rDb->num_rows() > 0 ? self::remembered($rDb->get_rows()) : [];
@@ -533,6 +572,9 @@ final class NodeStreams {
 	 */
 	public static function builtChannels(?object $rDb = null): ?array {
 		if (!StreamSource::local()) {
+			if (NodeRole::refusesConnects()) {
+				return null;
+			}
 			$rDb ??= DatabaseFactory::get();
 			$rDb->query("SELECT `id`, `stream_display_name`, `server_stream_id` FROM `streams` t1 INNER JOIN `streams_servers` t3 ON t3.stream_id = t1.id LEFT JOIN `profiles` t2 ON t2.profile_id = t1.transcode_profile_id WHERE t1.type = 3 AND t3.server_id = ? AND JSON_CONTAINS(t3.cchannel_rsources, t1.stream_source) AND JSON_CONTAINS(t1.stream_source, t3.cchannel_rsources) AND t3.pids_create_channel = '[]';", SERVER_ID);
 			return $rDb->num_rows() > 0 ? self::remembered($rDb->get_rows()) : [];

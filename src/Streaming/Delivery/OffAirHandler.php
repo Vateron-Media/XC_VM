@@ -145,6 +145,9 @@ class OffAirHandler {
 		if (!$rServerID) {
 			$rServerID = SERVER_ID;
 		}
+		if (!isset($rServers[$rServerID]) || !is_array($rServers[$rServerID])) {
+			generate404();
+		}
 		$rOriginatorID = null;
 		if ($rServers[$rServerID]['enable_proxy'] && (!$rUserInfo['is_restreamer'] || !$rSettings['restreamer_bypass_proxy'])) {
 			$rProxies = ConnectionTracker::getProxies($rServerID);
@@ -158,8 +161,11 @@ class OffAirHandler {
 			}
 			$rOriginatorID = $rServerID;
 			$rServerID = $rProxyID;
+			if (!isset($rServers[$rServerID]) || !is_array($rServers[$rServerID])) {
+				generate404();
+			}
 		}
-		if ($rServers[$rServerID]['random_ip'] && 0 < count($rServers[$rServerID]['domains']['urls'])) {
+		if (!empty($rServers[$rServerID]['random_ip']) && is_array($rServers[$rServerID]['domains']['urls'] ?? null) && $rServers[$rServerID]['domains']['urls'] !== []) {
 			$rURL = $rServers[$rServerID]['domains']['protocol'] . '://' . $rServers[$rServerID]['domains']['urls'][array_rand($rServers[$rServerID]['domains']['urls'])] . ':' . $rServers[$rServerID]['domains']['port'];
 		} else {
 			$rURL = rtrim($rServers[$rServerID]['site_url'], '/');

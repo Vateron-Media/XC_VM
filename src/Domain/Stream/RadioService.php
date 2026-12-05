@@ -37,7 +37,7 @@ class RadioService {
 		$rData = Authorization::dropFfmpegArguments($rData);
 		$db = self::db();
 
-		if (!InputValidator::validate('processRadio', $rData)) {
+		if (!InputValidator::validate('processRadio', $rData) || !is_array($rData['bouquets'] ?? []) || !is_array($rData['category_id'] ?? [])) {
 			return ['status' => STATUS_INVALID_INPUT, 'data' => $rData];
 		}
 
@@ -70,7 +70,7 @@ class RadioService {
 
 		$rBouquetCreate = self::createMissingBouquets($db, $rData);
 		$rCategoryCreate = self::createMissingCategories($db, $rData);
-		$rBouquets = self::resolveSelectedIds($rData['bouquets'], $rBouquetCreate);
+		$rBouquets = self::resolveSelectedIds($rData['bouquets'] ?? [], $rBouquetCreate);
 		$rCategories = self::resolveSelectedIds($rData['category_id'] ?? [], $rCategoryCreate);
 
 		$rArray['category_id'] = '[' . implode(',', array_map('intval', $rCategories)) . ']';
@@ -448,7 +448,7 @@ class RadioService {
 
 			if (0 < count($rStreamIDs)) {
 				$rCategoryMap = [];
-				if (isset($rData['c_category_id']) && in_array($rData['category_id_type'], ['ADD', 'DEL'])) {
+				if (isset($rData['c_category_id']) && in_array($rData['category_id_type'] ?? '', ['ADD', 'DEL'])) {
 					$db->query('SELECT `id`, `category_id` FROM `streams` WHERE `id` IN (' . implode(',', array_map('intval', $rStreamIDs)) . ');');
 					foreach ($db->get_rows() as $rRow) {
 						$rCategoryMap[$rRow['id']] = (json_decode($rRow['category_id'], true) ?: []);
@@ -464,7 +464,7 @@ class RadioService {
 				$rAddQuery = '';
 				foreach ($rStreamIDs as $rStreamID) {
 					if (isset($rData['c_category_id'])) {
-						$rCategories = self::computeCategoryChange($rData['category_id_type'], $rCategoryMap[$rStreamID] ?? [], array_map('intval', $rData['category_id']));
+						$rCategories = self::computeCategoryChange($rData['category_id_type'] ?? 'SET', $rCategoryMap[$rStreamID] ?? [], array_map('intval', is_array($rData['category_id'] ?? null) ? $rData['category_id'] : []));
 						$rArray['category_id'] = '[' . implode(',', $rCategories) . ']';
 					}
 

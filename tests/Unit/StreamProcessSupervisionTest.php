@@ -11,6 +11,28 @@ use XcVm\Domain\Stream\StreamProcess;
  * means for streams_servers (supervisedRowUpdate).
  */
 final class StreamProcessSupervisionTest extends TestCase {
+	public function testLaunchedPidRequiresReadablePositivePidFile(): void {
+		$id = random_int(100000000, 999999999);
+		$path = STREAMS_PATH . $id . '_.pid';
+		$this->assertSame(0, self::call('launchedPid', $id));
+		if (!is_dir(STREAMS_PATH)) {
+			mkdir(STREAMS_PATH, 0700, true);
+		}
+		try {
+			file_put_contents($path, '');
+			$this->assertSame(0, self::call('launchedPid', $id));
+			file_put_contents($path, '1234');
+			$this->assertSame(1234, self::call('launchedPid', $id));
+		} finally {
+			@unlink($path);
+		}
+	}
+
+	public function testLlodRejectsEmptySourcesBeforeLaunchingAWorker(): void {
+		$this->expectOutputString("LLOD stream 42: no source configured\nLLOD stream 42: no source configured\n");
+		$this->assertFalse(StreamProcess::startLLOD(42, ['stream_source' => '[]'], []));
+		$this->assertFalse(StreamProcess::startLLOD(42, ['stream_source' => 'null'], []));
+	}
 
 	public static function setUpBeforeClass(): void {
 		foreach ([

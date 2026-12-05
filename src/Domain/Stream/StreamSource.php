@@ -83,6 +83,9 @@ final class StreamSource {
 			}
 			return $rRow !== null && StreamRuntime::ready() ? array_merge($rRow, StreamRuntime::streamFields($rStreamID)) : $rRow;
 		}
+		if (NodeRole::refusesConnects()) {
+			return null;
+		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT * FROM `streams` t1 INNER JOIN `streams_types` t2 ON t2.type_id = t1.type AND t2.live = ' . ($rLive ? 1 : 0) . ' LEFT JOIN `profiles` t4 ON t1.transcode_profile_id = t4.profile_id WHERE t1.direct_source = 0 AND t1.id = ?', $rStreamID);
 		return $rDb->num_rows() > 0 ? self::unescaped($rDb) : null;
@@ -111,6 +114,9 @@ final class StreamSource {
 			// carries cc_info / pid / current_source (created-channel resume, source
 			// rotation), falling back to the replica's bare row when MAIN is out of reach.
 			return self::mainServerRow($rStreamID, $rServerID) ?? ($rEntry['server'] ?? null);
+		}
+		if (NodeRole::refusesConnects()) {
+			return null;
 		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT * FROM `streams_servers` WHERE stream_id = ? AND `server_id` = ?', $rStreamID, $rServerID);
@@ -153,6 +159,9 @@ final class StreamSource {
 			$rRow = $rEntry === null ? null : self::server($rStreamID, $rEntry);
 			return $rRow !== null && $rRow['parent_id'] === null ? $rRow : null;
 		}
+		if (NodeRole::refusesConnects()) {
+			return null;
+		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT * FROM `streams_servers` WHERE stream_id  = ? AND `server_id` = ? AND `parent_id` IS NULL', $rStreamID, SERVER_ID);
 		return $rDb->num_rows() > 0 ? self::remembered(self::unescaped($rDb)) : null;
@@ -169,6 +178,9 @@ final class StreamSource {
 	public static function nodeRow(int $rStreamID, ?object $rDb = null): ?array {
 		if (self::local()) {
 			return self::joined($rStreamID);
+		}
+		if (NodeRole::refusesConnects()) {
+			return null;
 		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT * FROM `streams` t1 INNER JOIN `streams_servers` t2 ON t2.stream_id = t1.id AND t2.server_id = ? WHERE t1.id = ?', SERVER_ID, $rStreamID);
@@ -193,6 +205,9 @@ final class StreamSource {
 			}
 			return $rRow;
 		}
+		if (NodeRole::refusesConnects()) {
+			return null;
+		}
 		$rDb ??= DatabaseFactory::get();
 		if ($rWorker === 'tv_archive') {
 			$rDb->query('SELECT * FROM `streams` t1 INNER JOIN `streams_servers` t2 ON t1.id = t2.stream_id AND t2.server_id = t1.tv_archive_server_id WHERE t1.`id` = ? AND t1.`tv_archive_server_id` = ? AND t1.`tv_archive_duration` > 0', $rStreamID, SERVER_ID);
@@ -212,6 +227,9 @@ final class StreamSource {
 			$rEntry = ReplicaStreamCache::get($rStreamID);
 			return $rEntry === null || $rEntry['stream']['direct_source'] !== 0 ? null : self::stream($rStreamID, $rEntry);
 		}
+		if (NodeRole::refusesConnects()) {
+			return null;
+		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT * FROM `streams` WHERE direct_source = 0 AND id = ?', $rStreamID);
 		return $rDb->num_rows() > 0 ? self::unescaped($rDb) : null;
@@ -227,6 +245,9 @@ final class StreamSource {
 		if (self::local()) {
 			$rEntry = ReplicaStreamCache::get($rStreamID);
 			return $rEntry === null ? null : self::stream($rStreamID, $rEntry) + self::profile($rEntry);
+		}
+		if (NodeRole::refusesConnects()) {
+			return null;
 		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT * FROM `streams` t1 LEFT JOIN `profiles` t3 ON t1.transcode_profile_id = t3.profile_id WHERE t1.`id` = ?', $rStreamID);
@@ -246,6 +267,9 @@ final class StreamSource {
 				return null;
 			}
 			return self::stream($rStreamID, $rEntry) + $rEntry['type'] + self::profile($rEntry);
+		}
+		if (NodeRole::refusesConnects()) {
+			return null;
 		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT * FROM `streams` t1 INNER JOIN `streams_types` t2 ON t2.type_id = t1.type AND t1.type = 3 LEFT JOIN `profiles` t4 ON t1.transcode_profile_id = t4.profile_id WHERE t1.direct_source = 0 AND t1.id = ?', $rStreamID);
@@ -267,6 +291,9 @@ final class StreamSource {
 			}
 			return self::stream($rStreamID, $rEntry);
 		}
+		if (NodeRole::refusesConnects()) {
+			return null;
+		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query("SELECT t1.* FROM `streams` t1 INNER JOIN `streams_servers` t2 ON t2.stream_id = t1.id AND t2.pid IS NOT NULL AND t2.server_id = ? INNER JOIN `streams_types` t3 ON t3.type_id = t1.type AND t3.type_key IN ('movie', 'series') WHERE t1.`id` = ?", SERVER_ID, $rStreamID);
 		return $rDb->num_rows() > 0 ? self::unescaped($rDb) : null;
@@ -284,6 +311,9 @@ final class StreamSource {
 		}
 		if (ReplicaStreamCache::owned()) {
 			return ReplicaStreamCache::arguments($rStreamID, $rKeyed);
+		}
+		if (NodeRole::refusesConnects()) {
+			return [];
 		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT t1.*, t2.* FROM `streams_options` t1, `streams_arguments` t2 WHERE t1.stream_id = ? AND t1.argument_id = t2.id', $rStreamID);
@@ -303,6 +333,9 @@ final class StreamSource {
 		}
 		if (ReplicaStreamCache::owned()) {
 			return ReplicaStreamCache::sourceRow($rStreamID);
+		}
+		if (NodeRole::refusesConnects()) {
+			return [];
 		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT `stream_source` FROM `streams` WHERE `id` = ?', $rStreamID);
@@ -328,6 +361,9 @@ final class StreamSource {
 				$rRow['status'] = $rStatus;
 			}
 			return $rRow;
+		}
+		if (NodeRole::refusesConnects()) {
+			return null;
 		}
 		$rDb ??= DatabaseFactory::get();
 		$rDb->query('SELECT * FROM `recordings` WHERE `id` = ?;', $rRecordingID);

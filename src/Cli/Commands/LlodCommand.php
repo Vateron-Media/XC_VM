@@ -544,6 +544,8 @@ class LlodCommand implements CommandInterface {
 		foreach ($rURLs as $index => $rURL) {
 			echo "\nAttempting source " . ($index + 1) . "/" . count($rURLs) . ": $rURL\n";
 
+			$http_response_header = [];
+			error_clear_last();
 			$rFP = @fopen($rURL, 'rb', false, $this->sourceContext($rURL, $rStreamArguments, $rRequestPrebuffer));
 
 			if ($rFP) {
@@ -611,7 +613,7 @@ class LlodCommand implements CommandInterface {
 					}
 				}
 
-				$errorMsg = (!empty($rError) ? $rError : 'Invalid source');
+				$errorMsg = (!empty($rError) ? $rError : (error_get_last()['message'] ?? 'Invalid source'));
 				echo "Connection failed: $errorMsg\n";
 				$this->writeError($rStreamID, '[LLOD] ' . $errorMsg . ': ' . $rURL);
 			}

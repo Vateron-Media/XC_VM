@@ -140,7 +140,7 @@ use XcVm\Core\Util\LayoutRenderer;
                                 $i = 0;
                                 foreach (json_decode($rStream['stream_source'], true) as $rSource):
                                     $i++;
-                                    $rHost = parse_url($rSource)['host'];
+									$rHost = parse_url($rSource, PHP_URL_HOST) ?: 'Local source';
                                     $rNumber = intval(explode('?', explode('.', explode('/', $rSource)[count(explode('/', $rSource)) - 1])[0])[0]);
                                     if (0 < $rNumber) {
                                         $rHost .= ' [ID: ' . $rNumber . ']';
@@ -196,7 +196,7 @@ use XcVm\Core\Util\LayoutRenderer;
                                         if (!isset($rStreamInfo['codecs']['audio'])) {
                                             $rStreamInfo['codecs']['audio'] = array('codec_name' => 'N/A');
                                         }
-                                        if ($rStreamInfo['bitrate'] == 0) {
+										if (($rStreamInfo['bitrate'] ?? 0) == 0) {
                                             $rStreamInfo['bitrate'] = '?';
                                         }
                                         $rSpeed = isset($rProgressInfo['speed']) ? floor($rProgressInfo['speed'] * 100) / 100 . 'x' : '1x';
@@ -472,7 +472,7 @@ use XcVm\Core\Util\LayoutRenderer;
                                     if (!isset($rTrack['stream_info']['codecs']['audio'])) {
                                         $rTrack['stream_info']['codecs']['audio'] = array('codec_name' => 'N/A');
                                     }
-                                    if ($rTrack['stream_info']['bitrate'] == 0) {
+									if (($rTrack['stream_info']['bitrate'] ?? 0) == 0) {
                                         $rTrack['stream_info']['bitrate'] = '?';
                                     }
                                     $rFPS = null;

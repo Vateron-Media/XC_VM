@@ -8,6 +8,18 @@ use PHPUnit\Framework\TestCase;
  * @covers \XcVm\Core\Util\StreamUtils
  */
 final class StreamUtilsTest extends TestCase {
+	public function testPlaylistReaderReturnsNullForMissingFileAndSegmentsForPresentFile(): void {
+		$path = sys_get_temp_dir() . '/xcvm-playlist-' . bin2hex(random_bytes(6)) . '.m3u8';
+		$this->assertNull(StreamUtils::getPlaylistSegments($path, 10));
+		file_put_contents($path, "#EXTM3U\n9_1.ts\n9_2.ts\n");
+		try {
+			$this->assertSame(['9_2.ts'], StreamUtils::getPlaylistSegments($path, 10));
+			file_put_contents($path, "#EXTM3U\n");
+			$this->assertNull(StreamUtils::getPlaylistSegments($path, 10));
+		} finally {
+			unlink($path);
+		}
+	}
 
 	public function testCustomOrderPutsInputArgumentsFirst() {
 		$this->assertSame(-1, StreamUtils::customOrder('-i input.ts', 'something'));
@@ -20,6 +32,8 @@ final class StreamUtilsTest extends TestCase {
 
 	public function testDetectXcVmRejectsUnrelatedPaths() {
 		$this->assertFalse(StreamUtils::detectXC_VM('http://host/dashboard'));
+		$this->assertFalse(StreamUtils::detectXC_VM('http://host'));
+		$this->assertFalse(StreamUtils::detectXC_VM('http://host?token=redacted'));
 	}
 
 	public function testSanitizeSegmentNameStripsSeparators() {

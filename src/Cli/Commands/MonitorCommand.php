@@ -202,7 +202,7 @@ class MonitorCommand implements CommandInterface {
 					}
 					if (($rStreamProbe || (!file_exists(STREAMS_PATH . $rStreamID . '_.dur') && (300 < (time() - $rDurationChecked))))) {
 						echo "Probe Stream\n";
-						$rSegment = StreamUtils::getPlaylistSegments($rPlaylist, 10)[0];
+						$rSegment = StreamUtils::getPlaylistSegments($rPlaylist, 10)[0] ?? null;
 						if (!empty($rSegment)) {
 							if (((300 < (time() - $rDurationChecked)) && ($rSegment == $rLastSegment))) {
 								StreamProcess::streamLog($rStreamID, SERVER_ID, 'FFMPEG_ERROR', $rCurrentSource);
@@ -225,11 +225,12 @@ class MonitorCommand implements CommandInterface {
 					}
 					if (($rStreamInfo['fps_restart'] == 1) && (SettingsManager::get('fps_delay') < (time() - $rStartedTime)) && file_exists(STREAMS_PATH . $rStreamID . '_.progress_check')) {
 						echo "Checking FPS...\n";
-						$rFps = floatval(json_decode(file_get_contents(STREAMS_PATH . $rStreamID . '_.progress_check'), true)['fps']) ?: 0;
+						$rProgress = json_decode((string) @file_get_contents(STREAMS_PATH . $rStreamID . '_.progress_check'), true);
+						$rFps = floatval($rProgress['fps'] ?? 0);
 						if (0 < $rFps) {
 							if (!$rBaselineFps) {
 								if (SettingsManager::get('fps_check_type') == 1) {
-									$rSegment = StreamUtils::getPlaylistSegments($rPlaylist, 10)[0];
+									$rSegment = StreamUtils::getPlaylistSegments($rPlaylist, 10)[0] ?? null;
 									if (!empty($rSegment)) {
 										$rProbe = FFprobeRunner::probeStream($rFolder . $rSegment);
 										if (isset($rProbe['codecs']['video']['avg_frame_rate']) || isset($rProbe['codecs']['video']['r_frame_rate'])) {
@@ -253,7 +254,7 @@ class MonitorCommand implements CommandInterface {
 					}
 					if ((SettingsManager::get('audio_restart_loss') == 1) && (300 < (time() - $rAudioChecked))) {
 						echo "Checking audio...\n";
-						$rSegment = StreamUtils::getPlaylistSegments($rPlaylist, 10)[0];
+						$rSegment = StreamUtils::getPlaylistSegments($rPlaylist, 10)[0] ?? null;
 						if (!empty($rSegment)) {
 							$rProbe = FFprobeRunner::probeStream($rFolder . $rSegment);
 							if ((!isset($rProbe['codecs']['audio']) || empty($rProbe['codecs']['audio']))) {
@@ -477,10 +478,11 @@ class MonitorCommand implements CommandInterface {
 					} else {
 						StreamProcess::streamLog($rStreamID, SERVER_ID, 'STREAM_RESTART', $rCurrentSource);
 					}
-					$rSegment = $rFolder . StreamUtils::getPlaylistSegments($rPlaylist, 10)[0];
+					$rSegmentName = StreamUtils::getPlaylistSegments($rPlaylist, 10)[0] ?? null;
+					$rSegment = $rSegmentName !== null ? $rFolder . $rSegmentName : null;
 					$rStreamInfo['stream_info'] = null;
 					$rBitrate = 0;
-					if (file_exists($rSegment)) {
+					if ($rSegment !== null && file_exists($rSegment)) {
 						$rProbe = FFprobeRunner::probeStream($rSegment);
 						list($rProbe, $rSegmentTime) = $this->persistSegmentDuration($rProbe, $rStreamID, $rSegmentTime);
 						if ($rProbe) {

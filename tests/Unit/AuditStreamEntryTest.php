@@ -440,10 +440,14 @@ final class AuditStreamEntryTest extends TestCase {
 		$this->assertSame('refused INVALID_STREAM_ID', $rRead(['stream' => '5', 'extension' => ['ts']]));
 		$this->assertSame('refused INVALID_STREAM_ID', $rRead(['stream' => ['5'], 'extension' => 'ts']));
 		$this->assertSame('refused INVALID_STREAM_ID', $rRead(['type' => 'movie', 'stream' => ['5.mp4']]));
+		$this->assertSame('refused INVALID_STREAM_ID', $rRead([]));
+		$this->assertSame('refused INVALID_STREAM_ID', $rRead(['type' => 'movie', 'stream' => '5']));
 		// Plain values are read as before: a channel, a movie by its file name, a movie's segment.
 		$this->assertSame('["live",5,"ts"]', $rRead(['stream' => '5', 'extension' => ' TS ']));
 		$this->assertSame('["movie",5,"mp4"]', $rRead(['type' => 'movie', 'stream' => '5.mp4']));
 		$this->assertSame('["movie",5,"ts"]', $rRead(['type' => 'movie', 'stream' => '5/seg_3.ts']));
+		$this->assertSame('["timeshift",5,"ts"]', $rRead(['type' => 'timeshift', 'stream' => '5']));
+		$this->assertSame('["timeshift",5,"m3u8"]', $rRead(['type' => 'timeshift', 'stream' => '5.m3u8']));
 	}
 
 	public function testProbeAnswersAPathSentAsAListAsOneItDoesNotKnow(): void {

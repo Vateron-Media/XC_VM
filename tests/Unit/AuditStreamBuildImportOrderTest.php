@@ -33,10 +33,10 @@ final class AuditStreamBuildImportOrderTest extends TestCase {
 	 * @param list<array{0: string, 1: string}> $rImported
 	 * @return array{status: int, streams: array<string, list<string>>} The answer, and the sources of every stream after it by "id name".
 	 */
-	private function import(array $rImported, array $rPost = []): array {
+	private function import(array $rImported, array $rPost = [], bool $rUnbuiltEpg = false): array {
 		$rLines = ['#EXTM3U'];
 		foreach ($rImported as [$rName, $rSource]) {
-			array_push($rLines, '#EXTINF:-1,' . $rName, $rSource);
+			array_push($rLines, '#EXTINF:-1' . ($rUnbuiltEpg ? ' tvg-id="pending"' : '') . ',' . $rName, $rSource);
 		}
 		file_put_contents($this->rFile, implode("\n", $rLines) . "\n");
 
@@ -46,9 +46,10 @@ final class AuditStreamBuildImportOrderTest extends TestCase {
 			. ' define($rName, $rValue);'
 			. '}'
 			. '$db = new TestDb();'
-			. 'foreach (["streams", "streams_options"] as $rTable) {'
+			. 'foreach (["streams", "streams_options", "epg"] as $rTable) {'
 			. ' $db->exec(\XcVm\Tests\Support\InstallSchema::table($rTable));'
 			. '}'
+			. ($rUnbuiltEpg ? '$db->query("INSERT INTO `epg` (`id`, `epg_name`, `data`) VALUES (7, ?, NULL);", "Pending");' : '')
 			. '$db->query("INSERT INTO `streams` (`id`, `type`, `stream_display_name`, `stream_source`) VALUES (1, 1, ?, ?);", "BBC One", json_encode(["http://panel.example/one"]));'
 			. '\XcVm\Infrastructure\Database\DatabaseFactory::set($db);'
 			. '\XcVm\Core\Module\SourceDriverRegistry::register(new TestSourceDriver(["acmedash"]));'
@@ -57,6 +58,7 @@ final class AuditStreamBuildImportOrderTest extends TestCase {
 			. '$rSettings = ["download_images" => 0];'
 			. '\XcVm\Core\Config\SettingsManager::set($rSettings);'
 			. '$_FILES["m3u_file"] = ["name" => "channels.m3u", "tmp_name" => ' . var_export($this->rFile, true) . '];'
+			. ($rUnbuiltEpg ? 'set_error_handler(static function($severity, $message, $file) { if ($severity === E_WARNING && str_contains($file, "StreamService.php")) { throw new ErrorException($message); } return false; });' : '')
 			. '$rReturn = \XcVm\Domain\Stream\StreamService::process(' . var_export($rPost + ['add_source_as_backup' => 'on', 'server_tree_data' => '[]'], true) . ');'
 			. '$rStreams = [];'
 			. '$db->query("SELECT `id`, `stream_display_name`, `stream_source` FROM `streams` ORDER BY `id`;");'
@@ -95,5 +97,11 @@ final class AuditStreamBuildImportOrderTest extends TestCase {
 			'1 BBC One' => ['http://panel.example/one', 'http://provider.example/one', 'http://other.example/one'],
 			'2 BBC Two' => ['http://provider.example/two'],
 		], $rAnswer['streams']);
+	}
+
+	public function testImportSkipsAnEpgSourceWhoseCatalogueHasNotBeenBuilt(): void {
+		$rAnswer = $this->import([['BBC Two', 'http://provider.example/two']], [], true);
+		$this->assertSame(self::STATUS_SUCCESS, $rAnswer['status']);
+		$this->assertSame(['http://provider.example/two'], $rAnswer['streams']['2 BBC Two']);
 	}
 }

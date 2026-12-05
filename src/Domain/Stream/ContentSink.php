@@ -39,7 +39,7 @@ final class ContentSink {
 	public const WORKERS = ['tv_archive', 'vframes'];
 
 	/** The `movie_properties` keys a node's analysis may set. */
-	public const ANALYSIS_KEYS = ['duration_secs', 'duration', 'video', 'audio', 'subtitle', 'bitrate'];
+	public const ANALYSIS_KEYS = ['duration_secs', 'duration', 'video', 'audio', 'audio_tracks', 'subtitle', 'bitrate'];
 
 	/** A recording's status (1 recording, 2 done, 3 failed). Status 2 goes through recordingDone(). */
 	public static function recordingState(int $rRecordingID, int $rStatus, ?object $rDb = null): bool {

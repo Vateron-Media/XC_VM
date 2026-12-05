@@ -107,9 +107,9 @@ class ScannerCommand implements CommandInterface {
 			}
 
 			$rFFProbee = 'timeout ' . $rTimeout . ' ' . FfmpegPaths::probe() . ' {FETCH_OPTIONS} -probesize ' . $rProbesize . ' -analyzeduration ' . $rAnalyseDuration . ' -i {STREAM_SOURCE} -loglevel error -print_format json -show_streams -show_format 2>' . STREAMS_TMP_PATH . $rRow['id'] . '._errors';
-			$rSources = json_decode($rRow['stream_source'], true);
+			$rSources = self::sourcesForScan($rRow['stream_source'] ?? null);
 			$rSourceID = 0;
-			$rErrors = null;
+			$rErrors = $rSources === [] ? 'No source configured' : null;
 			$rFFProbeOutput = null;
 			$rTimeTaken = null;
 
@@ -151,7 +151,7 @@ class ScannerCommand implements CommandInterface {
 				$rFetchOptions = implode(' ', StreamUtils::getArguments($rStreamArguments, $rProtocol, 'fetch'));
 
 				if ($rIsXC_VM && SettingsManager::get('api_probe')) {
-					$rProbeURL = $rURLInfo['scheme'] . '://' . $rURLInfo['host'] . ':' . $rURLInfo['port'] . '/probe/' . base64_encode($rURLInfo['path']);
+					$rProbeURL = $rURLInfo['scheme'] . '://' . $rURLInfo['host'] . (isset($rURLInfo['port']) ? ':' . $rURLInfo['port'] : '') . '/probe/' . base64_encode($rURLInfo['path']);
 					$rTime = round(microtime(true) * 1000);
 					$rFFProbeOutput = NetworkUtils::probeTargetAllowed($rProbeURL) ? json_decode(CurlClient::getURL($rProbeURL), true) : null;
 					$rTimeTaken = round(microtime(true) * 1000) - $rTime;
@@ -212,7 +212,7 @@ class ScannerCommand implements CommandInterface {
 				$rSourceID = $rStatus = 0;
 			}
 
-			$rSource = $rSources[$rSourceID];
+			$rSource = $rSources[$rSourceID] ?? '';
 			$rCheck = [
 				'stream_id' => intval($rRow['id']), 'server_id' => intval(SERVER_ID), 'status' => $rStatus, 'source_id' => $rSourceID,
 				'source_url' => $rSource, 'fps' => $rFPS, 'video_codec' => $rVideoCodec, 'audio_codec' => $rAudioCodec,
@@ -221,11 +221,20 @@ class ScannerCommand implements CommandInterface {
 			// With LOGS on the check is a `log.ondemand_check` event and MAIN
 			// points the node's row at the row it inserts; here the node knows
 			// the id itself.
-			if (LogSink::write('ondemand_check', [$rCheck], $db) && !NodeFlows::on(NodeFlows::LOGS)) {
+			if (!LogSink::write('ondemand_check', [$rCheck], $db)) {
+				echo "Scan result could not be saved; retry on the next run.\n";
+				continue;
+			}
+			if (!NodeFlows::on(NodeFlows::LOGS)) {
 				StreamStateWriter::update(intval($rRow['id']), intval(SERVER_ID), ['ondemand_check' => $db->last_insert_id()], $db);
 			}
 			NodeStreams::scanned(intval($rRow['id']));
 			echo "\n";
 		}
+	}
+
+	private static function sourcesForScan(mixed $raw): array {
+		$decoded = json_decode((string) $raw, true);
+		return is_array($decoded) && array_is_list($decoded) ? $decoded : [];
 	}
 }
