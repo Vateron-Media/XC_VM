@@ -27,6 +27,18 @@ use XcVm\Domain\User\UserRepository;
  * @license AGPL-3.0 https://www.gnu.org/licenses/agpl-3.0.html
  */
 final class AdminScopeBootstrap implements ScopeBootstrap {
+	/** Refuse setup/login decisions when the users table could not be read. */
+	public static function adminExists(object $db): bool {
+		if (!$db->query('SELECT COUNT(`id`) AS `count` FROM `users` LEFT JOIN `users_groups` ON `users_groups`.`group_id` = `users`.`member_group_id` WHERE `users_groups`.`is_admin` = 1;')) {
+			throw new \RuntimeException('Unable to verify admin setup');
+		}
+		$rRow = $db->get_row();
+		if (!is_array($rRow) || !isset($rRow['count'])) {
+			throw new \RuntimeException('Unable to verify admin setup');
+		}
+		return (int) $rRow['count'] > 0;
+	}
+
 	public function boot(): void {
 		$this->bootSession();
 		self::bootFunctions();
@@ -202,9 +214,7 @@ final class AdminScopeBootstrap implements ScopeBootstrap {
 		}
 
 		if (AdminHelpers::getPageName() != 'setup') {
-			$db->query('SELECT COUNT(`id`) AS `count` FROM `users` LEFT JOIN `users_groups` ON `users_groups`.`group_id` = `users`.`member_group_id` WHERE `users_groups`.`is_admin` = 1;');
-
-			if ($db->get_row()['count'] == 0) {
+			if (!self::adminExists($db)) {
 				if (!headers_sent()) {
 					header('Location: ./setup');
 				}

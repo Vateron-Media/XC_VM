@@ -47,9 +47,12 @@ class StreamingRequestBootstrap {
 
 		// ── 3. Настройки из файлового кэша ───────────────────────
 		global $rSettings;
+		$rSettings = null;
 		if (file_exists(CACHE_TMP_PATH . 'settings')) {
-			$rSettings = igbinary_unserialize(file_get_contents(CACHE_TMP_PATH . 'settings'));
-		} else {
+			$rData = @file_get_contents(CACHE_TMP_PATH . 'settings');
+			$rSettings = $rData === false ? null : @igbinary_unserialize($rData);
+		}
+		if (!is_array($rSettings)) {
 			// Fail-closed: блокировать всё кроме status если кэш отсутствует
 			$rSettings = ['verify_host' => false, 'debug_show_errors' => false, 'enable_cache' => false, 'exit' => true];
 		}

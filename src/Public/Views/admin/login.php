@@ -40,7 +40,7 @@ if (!isset($_SESSION['hash'])) {
 
     $rIP = NetworkUtils::getUserIP();
 
-    if (Authenticator::loginFloodExceeded($rIP, intval($rSettings['login_flood']))) {
+    if (Authenticator::loginFloodExceeded($rIP, intval($rSettings['login_flood'] ?? 15))) {
         BlocklistService::blockIP(array('ip' => $rIP, 'notes' => 'LOGIN FLOOD ATTACK'));
 
         exit();
@@ -83,7 +83,7 @@ if (!isset($_SESSION['hash'])) {
     $rTwoFactor = $rRecovery === null ? TwoFactor::pending('admin') : null;
 
     // Both designs share the same sign-in form and authentication handling.
-    $rBrand  = $rSettings['server_name'] ?: 'XC_VM';
+    $rBrand  = ($rSettings['server_name'] ?? '') ?: 'XC_VM';
     $rStatusMessages = [
         STATUS_FAILURE         => 'login_message_1',
         STATUS_INVALID_CODE    => 'login_message_2',

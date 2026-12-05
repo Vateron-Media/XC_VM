@@ -4,6 +4,7 @@ namespace XcVm\Streaming\Auth;
 
 use XcVm\Core\Cluster\AgentConnections;
 use XcVm\Core\Cluster\EventSpool;
+use XcVm\Core\Cluster\NodeRole;
 use XcVm\Core\Logging\DatabaseLogger;
 use XcVm\Domain\Stream\ConnectionTracker;
 use XcVm\Streaming\Delivery\OffAirHandler;
@@ -122,6 +123,10 @@ class StreamAuth {
 			}
 		}
 		if ($rUserInfo['max_connections'] != 0) {
+			// Mode 2 has no SQL fallback when the agent cannot enforce the limit.
+			if (NodeRole::refusesConnects()) {
+				generateError('STREAM_OFFLINE');
+			}
 			if (!$rIsHMAC) {
 				if (!empty($rUserInfo['pair_id'])) {
 					ConnectionLimiter::closeConnections($rUserInfo['pair_id'], $rUserInfo['max_connections'], null, '', $rIP, $rUserAgent, $rUUID);

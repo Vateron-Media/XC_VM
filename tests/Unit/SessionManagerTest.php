@@ -72,6 +72,11 @@ final class SessionManagerTest extends TestCase {
 		$this->assertFalse(SessionManager::adminSessionValid($this->user, $this->perms, $this->settings(1, 0)));
 	}
 
+	public function testMissingIpSettingsUseDatabaseDefaults(): void {
+		$_SERVER['REMOTE_ADDR'] = '10.0.0.9';
+		$this->assertFalse(SessionManager::adminSessionValid($this->user, $this->perms, []));
+	}
+
 	public function testAcceptsChangedHostInSameSubnetWhenSubnetMatch(): void {
 		$_SERVER['REMOTE_ADDR'] = '10.0.0.9';
 		$this->assertTrue(SessionManager::adminSessionValid($this->user, $this->perms, $this->settings(1, 1)));

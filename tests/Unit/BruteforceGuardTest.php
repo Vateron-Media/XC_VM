@@ -10,6 +10,19 @@ use PHPUnit\Framework\TestCase;
  * indexed (list) and associative shapes.
  */
 final class BruteforceGuardTest extends TestCase {
+	public function testFloodDirectoryCanBeRecreatedAfterTmpCleanup(): void {
+		$rOwnDir = false;
+		if (!defined('FLOOD_TMP_PATH')) {
+			define('FLOOD_TMP_PATH', sys_get_temp_dir() . '/xcvm-flood-' . bin2hex(random_bytes(5)) . '/');
+			$rOwnDir = true;
+		}
+		$rMethod = new ReflectionMethod(BruteforceGuard::class, 'floodDirReady');
+		$this->assertTrue($rMethod->invoke(null));
+		$this->assertDirectoryExists(FLOOD_TMP_PATH);
+		if ($rOwnDir) {
+			@rmdir(FLOOD_TMP_PATH);
+		}
+	}
 
 	public function testKeepsRecentAndDropsExpiredInListMode(): void {
 		$now = time();
@@ -39,5 +52,6 @@ final class BruteforceGuardTest extends TestCase {
 	public function testEmptyInputYieldsEmpty(): void {
 		$this->assertSame([], BruteforceGuard::truncateAttempts([], 60, true));
 		$this->assertSame([], BruteforceGuard::truncateAttempts([], 60, false));
+		$this->assertSame([], BruteforceGuard::truncateAttempts(null, 60));
 	}
 }

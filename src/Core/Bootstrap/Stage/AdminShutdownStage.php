@@ -18,7 +18,7 @@ class AdminShutdownStage implements BootStageInterface {
 	public function run(BootState $state): void {
 		register_shutdown_function(function () {
 			global $db;
-			if (is_object($db)) {
+			if (is_object($db) && method_exists($db, 'close_mysql')) {
 				$db->close_mysql();
 			}
 		});

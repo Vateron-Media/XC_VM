@@ -5,6 +5,7 @@ use XcVm\Core\Cluster\ViewerKey;
 use XcVm\Core\Config\ConfigReader;
 use XcVm\Core\Util\Encryption;
 use XcVm\Core\Util\NetworkUtils;
+use XcVm\Infrastructure\Cache\CacheReader;
 
 /**
  * HLS encryption key endpoint
@@ -17,8 +18,11 @@ use XcVm\Core\Util\NetworkUtils;
  */
 
 header('Access-Control-Allow-Origin: *');
-$rSettings = igbinary_unserialize(file_get_contents(CACHE_TMP_PATH . 'settings'));
-$rServers = igbinary_unserialize(file_get_contents(CACHE_TMP_PATH . 'servers'));
+$rSettings = CacheReader::get('settings');
+$rServers = CacheReader::get('servers');
+if (!is_array($rSettings) || !is_array($rServers)) {
+	generate404();
+}
 if (!defined('SERVER_ID')) {
 	define('SERVER_ID', intval(ConfigReader::get('server_id')));
 }

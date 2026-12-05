@@ -28,9 +28,7 @@ $language = Translator::class;
 AdminScopeBootstrap::hydrateAdminContext();
 if (!RequestManager::has('update')):
     $rFirstRun = true;
-    $db->query('SELECT COUNT(`id`) AS `count` FROM `users` LEFT JOIN `users_groups` ON `users_groups`.`group_id` = `users`.`member_group_id` WHERE `users_groups`.`is_admin` = 1;');
-
-    if ($db->get_row()['count'] > 0) {
+    if (AdminScopeBootstrap::adminExists($db)) {
         $rFirstRun = false;
         SessionManager::start('admin');
         SessionManager::requireAuth();

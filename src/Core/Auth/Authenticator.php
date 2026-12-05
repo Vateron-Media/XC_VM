@@ -107,8 +107,14 @@ class Authenticator {
 			return ['status' => STATUS_FAILURE];
 		}
 
-		$db->query('SELECT COUNT(*) AS `count` FROM `access_codes`;');
-		$rCodeCount = $db->get_row()['count'];
+		if (!$db->query('SELECT COUNT(*) AS `count` FROM `access_codes`;')) {
+			return ['status' => STATUS_FAILURE];
+		}
+		$rCodeRow = $db->get_row();
+		if (!is_array($rCodeRow) || !isset($rCodeRow['count'])) {
+			return ['status' => STATUS_FAILURE];
+		}
+		$rCodeCount = $rCodeRow['count'];
 
 		$rCodeGroups = ($rAccessCode && isset($rAccessCode['groups']))
 			? json_decode($rAccessCode['groups'], true)

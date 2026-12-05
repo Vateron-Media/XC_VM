@@ -260,4 +260,25 @@ final class AuditStreamAuthTest extends TestCase {
 		// The expiring clip is a notice; the others stand in for a stream the line may not have.
 		$this->assertSame(['no clip' => 'goes on', 'expiring' => 'goes on', 'connected' => 'refused 404', 'expired' => 'refused EXPIRED', 'banned' => 'refused BANNED', 'not_on_air' => 'refused STREAM_OFFLINE', 'expiring, no proxy' => 'goes on', 'not_on_air, no proxy' => 'refused 404'], $rOut);
 	}
+
+	public function testOffAirClipRefusesAnUnavailableServerWithoutReadingItsFields(): void {
+		$rOut = $this->child(
+			self::AUTH,
+			'$GLOBALS["rSettings"] = $rSettings; $GLOBALS["rServers"] = []; OffAirHandler::showVideoServer("show_not_on_air_video", "not_on_air_video_path", "ts", $rUserInfo, "10.0.0.1", "", null, 1);',
+			['missing server' => ['rSettings' => ['show_not_on_air_video' => 1, 'not_on_air_video_path' => '/video/offline.ts'], 'rUserInfo' => ['is_restreamer' => 0]]],
+			'"goes on"',
+			'define("VIDEO_PATH", ' . var_export($this->rDir, true) . ');'
+		);
+		$this->assertSame(['missing server' => 'refused 404'], $rOut);
+	}
+
+	public function testStreamAuthRefusesMissingSettingsBeforeReadingCacheFields(): void {
+		$rOut = $this->child(
+			self::AUTH,
+			$this->lines(self::AUTH, 'if (!is_array($rSettings)', '// This node\'s lease'),
+			['missing settings' => ['rSettings' => null], 'partial settings' => ['rSettings' => ['live_streaming_pass' => 'x']]],
+			'"accepted"'
+		);
+		$this->assertSame(['missing settings' => 'refused CACHE_INCOMPLETE', 'partial settings' => 'refused CACHE_INCOMPLETE'], $rOut);
+	}
 }

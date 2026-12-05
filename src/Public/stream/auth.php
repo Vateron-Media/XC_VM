@@ -31,7 +31,8 @@ use XcVm\Streaming\Delivery\StreamRedirector;
 header('Cache-Control: no-store, no-cache, must-revalidate');
 ini_set('display_errors', 0);
 
-if (($rSettings['enable_cache'] && !file_exists(CACHE_TMP_PATH . 'cache_complete') || empty($rSettings['live_streaming_pass']))) {
+$rSettings = $GLOBALS['rSettings'] ?? null;
+if (!is_array($rSettings) || !array_key_exists('enable_cache', $rSettings) || ($rSettings['enable_cache'] && !file_exists(CACHE_TMP_PATH . 'cache_complete')) || empty($rSettings['live_streaming_pass'])) {
 	generateError('CACHE_INCOMPLETE');
 }
 
@@ -125,7 +126,7 @@ if (isset($_GET['utc'])) {
 $rType = (isset($_GET['type']) ? $_GET['type'] : 'live');
 
 // A stream and its extension are plain values: one sent as a list names no stream.
-if (is_array($_GET['stream'] ?? null) || is_array($_GET['extension'] ?? null)) {
+if (!isset($_GET['stream']) || is_array($_GET['stream']) || is_array($_GET['extension'] ?? null)) {
 	generateError('INVALID_STREAM_ID');
 }
 
@@ -138,9 +139,15 @@ if (!$rExtension && in_array($rType, ['movie', 'series', 'subtitle'])) {
 		$rExtension = $matches[3];
 	} else {
 		$rStream = pathinfo($_GET['stream']);
+		if (empty($rStream['extension'])) {
+			generateError('INVALID_STREAM_ID');
+		}
 		$rStreamID = intval($rStream['filename']);
 		$rExtension = strtolower(preg_replace('/[^A-Za-z0-9 ]/', '', trim($rStream['extension'])));
 	}
+}
+if (!$rExtension && $rType == 'timeshift') {
+	$rExtension = strtolower(preg_replace('/[^A-Za-z0-9]/', '', pathinfo((string) ($_GET['stream'] ?? ''), PATHINFO_EXTENSION))) ?: 'ts';
 }
 
 if ($rExtension) {
@@ -448,6 +455,10 @@ if ($rExtension) {
 			if (!in_array($rType, ['thumb', 'subtitle'])) {
 				if (!($rUserInfo['is_restreamer'] || in_array($rIP, $rAllowedIPs))) {
 					if (($rSettings['block_streaming_servers'] || $rSettings['block_proxies'])) {
+						if (empty($rUserInfo['isp_asn']) || !is_string($rUserInfo['isp_asn'])) {
+							DatabaseLogger::clientLog($rStreamID, $rUserInfo['id'], 'BLOCKED_ASN', $rIP);
+							generateError('ASN_BLOCKED');
+						}
 						$rCIDR = GeoIPService::matchCIDR($rUserInfo['isp_asn'], $rIP);
 
 						if ($rCIDR) {
