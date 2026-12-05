@@ -53,6 +53,11 @@ class TmpCronJob implements CommandInterface {
 		return self::KEEP[$rFile] ?? 600;
 	}
 
+	/** Only PlaylistGenerator's cache and abandoned write files belong to this sweep. */
+	public static function playlistCacheFile(string $rFile): bool {
+		return (bool) preg_match('/^(?:[a-f0-9]{64}|\.[a-f0-9]{64}\.\d+\.tmp)$/D', $rFile);
+	}
+
 	/**
 	 * Is this file the lock of a cron that still runs? It stays whatever its
 	 * age: with it swept, a second copy of the cron started beside the first.
@@ -100,7 +105,7 @@ class TmpCronJob implements CommandInterface {
 			if ($rFile === '.' || $rFile === '..') {
 				continue;
 			}
-			if (is_file($fullPath)) {
+			if (self::playlistCacheFile($rFile) && is_file($fullPath)) {
 				if (SettingsManager::get('cache_playlists') <= time() - filemtime($fullPath)) {
 					unlink($fullPath);
 				}
