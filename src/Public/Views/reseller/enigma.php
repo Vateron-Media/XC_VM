@@ -10,7 +10,7 @@
  * Posts to post.php?action=enigma (ResellerPostController -> ResellerAPI::processEnigma).
  * ResellerAPI::processData('enigma') keeps ONLY: edit, trial, bouquets_selected,
  * pair_id, mac, member_id, package, modem_mac, local_ip, enigma_version, cpu,
- * lversion, token, reseller_notes, allowed_ips, is_isplock, isp_clear — this form
+ * lversion, token, reseller_notes, allowed_ips, is_isplock, isp_clear, forced_country — this form
  * emits exactly those. Package selection calls ./api?action=get_package[_trial]
  * and fills the review table with the package's bouquets as bouquets_selected[]
  * checkboxes (only when allow_change_bouquets), mirroring the legacy footer.php
@@ -72,6 +72,7 @@ $rStatusMessages = [
     STATUS_NO_TRIALS            => 'You cannot generate trials at this time.',
     STATUS_INSUFFICIENT_CREDITS => 'You do not have enough credits to make this purchase.',
     STATUS_INVALID_PACKAGE      => 'Please select a valid package.',
+    STATUS_NO_BOUQUETS          => $language::get('renewal_no_bouquets'),
     STATUS_INVALID_MAC          => 'Please enter a valid MAC address.',
     STATUS_EXISTS_MAC           => 'The MAC address you entered is already in use.',
 ];
@@ -182,6 +183,8 @@ $rStatusMessages = [
                             </select>
                         </div>
 
+                        <?php $rForcedCountryLine = $rLine['forced_country'] ?? ''; $rForcedCountryPackage = $rOrigPackage['forced_country'] ?? ''; require __DIR__ . '/partials/forced_country.php'; ?>
+
                         <div id="package_info" class="row mb-6" style="display:none;">
                             <div class="col-md-6">
                                 <label class="form-label" for="package_cost">Package Cost</label>
@@ -212,6 +215,32 @@ $rStatusMessages = [
                         <div class="mb-2">
                             <label class="form-label" for="reseller_notes">Reseller Notes</label>
                             <textarea id="reseller_notes" name="reseller_notes" class="form-control" rows="3"><?= isset($rDevice) ? htmlspecialchars((string) $rLine['reseller_notes'], ENT_QUOTES) : ''; ?></textarea>
+                        </div>
+
+                        <div class="mb-4 mt-4 p-3 bg-light-subtle rounded-3 border">
+                            <label class="form-label fw-semibold" for="category_template_id">
+                                <i class="icon-base ti tabler-layout-grid me-1 text-primary"></i> <?= $language::get('category_template'); ?>
+                            </label>
+                            <select name="category_template_id" id="category_template_id" class="form-select select2">
+                                <option value=""><?= (isset($rLine) && !empty($rLine['custom_data'])) ? '-- ' . $language::get('keep_current_custom_layout') . ' --' : '-- ' . $language::get('none_default') . ' --'; ?></option>
+                                <option value="0"><?= $language::get('reset_to_default_no_template'); ?></option>
+                                <?php foreach ($categoryTemplates ?? [] as $tpl): ?>
+                                    <option value="<?= (int) $tpl['id']; ?>">
+                                        <?= htmlspecialchars($tpl['name'] ?? $tpl['template_name'] ?? ''); ?><?= !empty($tpl['is_system']) ? ' (' . $language::get('system') . ')' : ''; ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div class="form-text small"><?= $language::get('apply_template_to_reorder_categories'); ?></div>
+                            <?php if (isset($rLine)): ?>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                                    <span class="badge bg-label-info">
+                                        <i class="icon-base ti tabler-info-circle me-1"></i><?= htmlspecialchars($language::get('category_order_' . ($categoryTemplateStatus['type'] ?? 'default')) . (!empty($categoryTemplateStatus['name']) ? ': ' . $categoryTemplateStatus['name'] : ''), ENT_QUOTES); ?>
+                                    </span>
+                                    <button type="button" class="btn btn-sm btn-primary" id="custom-category-order" data-line-id="<?= (int) $rLine['id']; ?>">
+                                        <i class="icon-base ti tabler-arrows-sort me-1"></i><?= $language::get('custom_category_order'); ?>
+                                    </button>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
 
@@ -355,6 +384,19 @@ LayoutRenderer::renderFooter('reseller');
         var errText = <?= json_encode($language::get('error_occured')); ?>;
         var statusMessages = <?= json_encode($rStatusMessages); ?>;
 
+        var customOrder = document.getElementById('custom-category-order');
+        if (customOrder) {
+            customOrder.addEventListener('click', function() {
+                customOrder.disabled = true;
+                fetch('./api?action=category_template_customer&line_id=' + encodeURIComponent(customOrder.getAttribute('data-line-id')), {
+                    method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(function(r) { return r.json(); }).then(function(data) {
+                    if (!data.result || !data.url) { throw new Error(data.message || errText); }
+                    window.location.href = data.url;
+                }).catch(function(error) { customOrder.disabled = false; toast(error.message || errText, 'error'); });
+            });
+        }
+
         var ownerCredits = <?= (float) $rUserInfo['credits']; ?>;
         var allowChangeBouquets = <?= $rAllowChange ? 'true' : 'false'; ?>;
         var userPackage = <?= isset($rLine) ? (intval($rLine['package_id']) ?: 'null') : 'null'; ?>;
@@ -435,6 +477,7 @@ LayoutRenderer::renderFooter('reseller');
                             show('package_warning', !data.data.compatible);
                             var isp = document.getElementById('is_isplock');
                             if (isp) { isp.checked = (data.data.is_isplock == 1); }
+                            if (window.updateResellerForcedCountry) { window.updateResellerForcedCountry(data.data.forced_country, ''); }
                             setVal('package_cost', data.data.cost_credits);
                             setVal('package_duration', data.data.duration);
                             show('package_info', true);
@@ -444,6 +487,7 @@ LayoutRenderer::renderFooter('reseller');
                     .catch(function() { /* leave table cleared */ });
             } else {
                 <?php if (isset($rLine)): ?>
+                if (window.updateResellerForcedCountry) { window.updateResellerForcedCountry(<?= json_encode($rOrigPackage['forced_country'] ?? ''); ?>, <?= json_encode($rLine['forced_country'] ?? ''); ?>); }
                 setText('cost_credits', '0');
                 setText('remaining_credits', nf.format(ownerCredits));
                 setVal('exp_date', lineExpDate);
@@ -515,7 +559,7 @@ LayoutRenderer::renderFooter('reseller');
             });
         }
 
-        if ($ && $.fn.select2) { $('#member_id, #package').select2({ width: '100%' }); }
+        if ($ && $.fn.select2) { $('#member_id, #package, #category_template_id').select2({ width: '100%' }); }
         if (pkgSelect) {
             if ($ && $.fn.select2) { $(pkgSelect).on('change', getPackage); } else { pkgSelect.addEventListener('change', getPackage); }
         }

@@ -19,6 +19,7 @@ use XcVm\Public\Controllers\Admin\Ajax\DeviceAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\EpgAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\MiscAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\ModuleAjaxController;
+use XcVm\Public\Controllers\Admin\Ajax\ModuleBackupAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\MultiAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\PackageAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\ProviderAjaxController;
@@ -29,6 +30,7 @@ use XcVm\Public\Controllers\Admin\Ajax\StreamAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\StreamToolsAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\TranslationAjaxController;
 use XcVm\Public\Controllers\Admin\Ajax\UserAjaxController;
+use XcVm\Public\Controllers\Admin\Ajax\VodImportAjaxController;
 use XcVm\Public\Controllers\Admin\AjaxController;
 use XcVm\Public\Controllers\Admin\AlertController;
 use XcVm\Public\Controllers\Admin\ArchiveController;
@@ -84,6 +86,7 @@ use XcVm\Public\Controllers\Admin\MagscanSettingsController;
 use XcVm\Public\Controllers\Admin\MagsController;
 use XcVm\Public\Controllers\Admin\MassDeleteController;
 use XcVm\Public\Controllers\Admin\ModulesController;
+use XcVm\Public\Controllers\Admin\ModuleBackupsController;
 use XcVm\Public\Controllers\Admin\MovieController;
 use XcVm\Public\Controllers\Admin\MovieListController;
 use XcVm\Public\Controllers\Admin\MovieMassController;
@@ -146,6 +149,7 @@ use XcVm\Public\Controllers\Admin\UseragentController;
 use XcVm\Public\Controllers\Admin\UseragentsController;
 use XcVm\Public\Controllers\Admin\UserController;
 use XcVm\Public\Controllers\Admin\UserLogsController;
+use XcVm\Public\Controllers\Admin\VodImportLogsController;
 use XcVm\Public\Controllers\Admin\UserMassController;
 use XcVm\Public\Controllers\Admin\UsersController;
 
@@ -216,6 +220,7 @@ $router->get('server_install', [ServerInstallController::class, 'index']);
 
 $router->get('settings', [SettingsController::class, 'index']);
 $router->get('modules', [ModulesController::class, 'index']);
+$router->get('module_backups', [ModuleBackupsController::class, 'index']);
 $router->any('magscan_settings', [MagscanSettingsController::class, 'index']);
 $router->get('translations', [TranslationsController::class, 'index']);
 $router->get('report_issue', [ReportIssueController::class, 'index']);
@@ -241,6 +246,7 @@ $router->get('episodes', [EpisodeListController::class, 'index']);
 $router->get('episode', [EpisodeController::class, 'index']);
 $router->get('episodes_mass', [EpisodeMassController::class, 'index']);
 $router->get('ondemand', [OndemandController::class, 'index']);
+$router->get('vod_import_logs', [VodImportLogsController::class, 'index']);
 
 // ─── Streams ───────────────────────────────────────
 
@@ -341,6 +347,7 @@ $router->any('api', [AjaxController::class, 'index']);
 
 $router->api('tmdb_search', [TmdbController::class, 'search']);
 $router->api('tmdb', [TmdbController::class, 'details']);
+$router->api('vod_import_retry', [VodImportAjaxController::class, 'retry']);
 
 // ─── Cache & Handlers ──────────────────────────────
 $router->api('regenerate_cache', [CacheAjaxController::class, 'regenerate']);
@@ -452,6 +459,9 @@ $router->api('backup_verify_now', [BackupTargetAjaxController::class, 'verifyNow
 
 $router->api('clear_logs', [BackupAjaxController::class, 'clearLogs']);
 $router->api('backup', [BackupAjaxController::class, 'backup']);
+$router->api('module_backup_restore', [ModuleBackupAjaxController::class, 'restore']);
+$router->api('module_backup_delete', [ModuleBackupAjaxController::class, 'delete']);
+$router->api('module_backup_download', [ModuleBackupAjaxController::class, 'download']);
 $router->api('report', [BackupAjaxController::class, 'report']);
 $router->api('download_panel_logs', [BackupAjaxController::class, 'downloadPanelLogs']);
 

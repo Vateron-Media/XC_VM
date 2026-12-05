@@ -22,6 +22,7 @@
 <summary><strong>📘 Contents</strong></summary>
 
 - 🏁 [Overview](#-overview)
+- [Panel Preview](#panel-preview)
 - ⚠️ [Status](#️-status)
 - 📚 [Documentation](#-documentation)
 - 🔄 [Migration Guide](#-migration-guide)
@@ -54,6 +55,24 @@ It enables:
 
 > ✅ Free, AGPL-3.0. A single-server panel needs no key; load balancers and the fanout
 > daemon need a free activation key — see [Activation key](#activation-key).
+
+---
+
+## Panel Preview
+
+These are real captures of the English Administrator interface in XC_VM 2.7.4.
+Names, addresses, source links and activity were replaced with illustrative data
+or hidden before the images were saved. Some small counters and version labels
+reflect the test panel at capture time. The screens shown depend on role, permissions
+and enabled features.
+
+| Dashboard | Manage Streams |
+| --- | --- |
+| ![XC_VM dashboard with sample statistics](docs/_media/preview-dashboard.png) | ![Manage Streams list with an illustrative channel](docs/_media/preview-manage-streams.png) |
+| Add Stream | Add EPG |
+| ![Add Stream form in the English panel](docs/_media/preview-add-stream.png) | ![Add EPG form with blank source fields](docs/_media/preview-add-epg.png) |
+| Cluster Settings | Manage Servers |
+| ![Cluster settings with addresses removed](docs/_media/preview-cluster-settings.png) | ![Manage Servers with demonstration server data](docs/_media/preview-servers.png) |
 
 ---
 

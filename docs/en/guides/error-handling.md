@@ -202,14 +202,17 @@ Also configures `error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED)` and sets `d
 
 ### Where Logger::init() is called
 
-Logger is initialized in two places, depending on the request path:
+Logger initialization depends on the boot path:
 
 | Entry path | File | How |
 | --- | --- | --- |
-| Bootstrap (all contexts) | `src/bootstrap.php` | `XC_Bootstrap::loadConstants()` calls `Logger::init(PHP_ERRORS, LOGS_TMP_PATH . 'error_log.log')` |
-| Streaming endpoints | `src/Core/Http/RequestGuard.php` | Loads settings from file cache, defines `PHP_ERRORS`, then calls `Logger::init(PHP_ERRORS, LOGS_TMP_PATH . 'error_log.log')` |
+| Main boot pipeline | `src/Core/Bootstrap/Stage/ConstantsStage.php` | Initializes the logger from the boot constants |
+| Web API | `src/Core/Bootstrap/Stage/WebApiLoggerStage.php` | Also reads `debug_show_errors` from the settings cache |
+| Streaming endpoints | `src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php` | Loads settings from file cache, defines `PHP_ERRORS`, then initializes the logger |
 
-In both cases `PHP_ERRORS` mirrors the `debug_show_errors` setting (defaults to `false` when settings are unavailable).
+The main constants stage uses `DEV_MODE`; the web API and streaming paths can
+also use `debug_show_errors`. [Boot stages](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Bootstrap/Stage/ConstantsStage.php),
+[web API logger](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Bootstrap/Stage/WebApiLoggerStage.php).
 
 ### Error level mapping
 
@@ -358,7 +361,8 @@ The error handling infrastructure is loaded early in the boot sequence:
 3. `Logger::init(PHP_ERRORS, LOGS_TMP_PATH . 'error_log.log')` is called, registering the three global handlers
 4. From this point forward, all PHP errors, uncaught exceptions, and fatal crashes are captured
 
-For streaming endpoints that bypass the full bootstrap, `RequestGuard.php` performs steps 2-3 independently: it loads settings from the file cache, determines `PHP_ERRORS`, and calls `Logger::init()`.
+For streaming endpoints, `StreamingRequestBootstrap` loads settings, determines
+`PHP_ERRORS`, and calls `Logger::init()`.
 
 ---
 
@@ -391,6 +395,6 @@ Descriptions must stay in English for consistency with the existing registry.
 | `src/Core/Logging/FileLogger.php` | Application-level file logging (PDO, EPG, etc.) |
 | `src/Core/Logging/DatabaseLogger.php` | Client streaming request event logging |
 | `src/Core/Logging/UpdateLogger.php` | System update operation logging |
-| `src/Core/Http/RequestGuard.php` | Streaming path: flood protection, host check, Logger init |
+| `src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php` | Streaming path: flood protection, host check, Logger init |
 | `src/Core/Diagnostics/DiagnosticsService.php` | Reads `panel_logs` table for admin display and API submission |
 | `src/bootstrap.php` | Includes error layer and Logger in all bootstrap contexts |

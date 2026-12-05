@@ -20,7 +20,7 @@ info:
     | MAG / Stalker box | MAC address cookie + bearer token from `handshake` (`/c/portal.php`, `/stalker_portal/...`) |
     | Enigma2 box | MAC/device registration (`enigma2.php`) |
     | Admin / reseller REST | `api_key` query parameter (named `xct_` token or legacy per-user key) on `/{access_code}/?action=...`; the access code's IP whitelist is enforced by nginx |
-    | Load-balancer nodes | Shared cluster secret (`/cluster/v1`); signed `node.rpc` (legacy `api.php` on nodes older than 2.7.0) |
+    | Load-balancer nodes | Per-node identity and a rotating derived token; authenticated `/cluster/v1` requests carry a MAC and encrypted body. MAIN queues signed `node.rpc` commands for the node to collect. |
 
     ## Notation
 
@@ -76,12 +76,13 @@ components:
     Internal_Password:
       name: password
       in: query
-      required: true
+      required: false
       schema:
         type: string
       description: |
-        Legacy (pre-2.7.0 nodes) only: the panel's `live_streaming_pass`. It is also sent as a form field by ApiClient::systemRequest.
-        Not used on the `node.rpc` path.
+        Legacy (pre-2.7.0 nodes) only: the panel's `live_streaming_pass`, required on those old HTTP routes.
+        ApiClient::systemRequest may send it as a form field. It is not used by current signed `node.rpc`
+        commands, and this build's HTTP `/api.php` endpoint always answers 404.
     LegacyAdmin_ApiPass:
       name: api_pass
       in: query
@@ -423,6 +424,70 @@ paths:
                   value:
                     result: true
                     streams: []
+        '404':
+          $ref: '#/components/responses/Internal_RouteRemoved'
+  /api.php?action=vod_download:
+    post:
+      operationId: Internal_vodDownload
+      deprecated: true
+      x-internal: true
+      tags:
+        - Internal Server API
+      summary: Start, validate or poll a VOD source download on a node
+      description: |
+        `InternalApiController::dispatch()` passes this action to `VodDownload::request()`
+        (src/Public/Controllers/Api/InternalApiController.php:95-97;
+        src/Domain/Vod/VodDownload.php:42-99). `function=start` requires a permitted writable
+        `directory` and an HTTP(S) `url`, with an optional `title`; `function=validate` checks the
+        directory and free space; `function=status` reads a 64-character hexadecimal `id`.
+        These are signed `node.rpc` command payloads. The old HTTP `/api.php` route
+        returns 404 on this build; the response below describes the RPC result.
+      parameters:
+        - name: action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [vod_download]
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [function]
+              properties:
+                function:
+                  type: string
+                  enum: [start, validate, status]
+                directory:
+                  type: string
+                url:
+                  type: string
+                  format: uri
+                title:
+                  type: string
+                id:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+      responses:
+        '200':
+          description: RPC JSON result, including `result`, and an `id`, `directory`, `state` or `error` when applicable.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result]
+                properties:
+                  result:
+                    type: boolean
+                  id:
+                    type: string
+                  directory:
+                    type: string
+                  state:
+                    type: string
+                  error:
+                    type: string
         '404':
           $ref: '#/components/responses/Internal_RouteRemoved'
   /api.php?action=vod:
@@ -1171,6 +1236,35 @@ paths:
                 expiration: 1768000000
                 subject: CN=panel.example.com
                 path: /home/xc_vm/bin/certificates/fullchain.pem
+        '404':
+          $ref: '#/components/responses/Internal_RouteRemoved'
+  /api.php?action=ssl_log:
+    post:
+      operationId: Internal_sslLog
+      deprecated: true
+      x-internal: true
+      tags:
+        - Internal Server API
+      summary: Read the node's latest Certbot log
+      description: |
+        Reads `bin/certbot/logs/xc_vm.log` as text
+        (src/Public/Controllers/Api/InternalApiController.php:333-339).
+        This is a signed `node.rpc` action. The old HTTP `/api.php` route returns
+        404 on this build; the response below describes the RPC result.
+      parameters:
+        - name: action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [ssl_log]
+      responses:
+        '200':
+          description: Log text, or an empty body if the file is absent.
+          content:
+            text/plain:
+              schema:
+                type: string
         '404':
           $ref: '#/components/responses/Internal_RouteRemoved'
   /api.php?action=get_archive_files:

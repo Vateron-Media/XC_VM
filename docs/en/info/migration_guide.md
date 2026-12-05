@@ -1,5 +1,11 @@
 # XC_VM Migration Guide
 
+**Role:** server operator with root shell access and an Administrator account
+for the post-migration checks. **Prerequisites:** a fresh XC_VM MAIN, a readable
+source SQL dump, space for both databases, and a separate verified backup of any
+existing target data. The expected result is imported supported content; panel
+configuration and runtime stream state must be set up again.
+
 Safely migrate from compatible IPTV systems using the built-in XC_VM migration tools.
 
 ---

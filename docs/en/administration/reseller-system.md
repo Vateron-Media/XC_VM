@@ -5,6 +5,28 @@ Resellers create and manage IPTV lines, MAG devices, and Enigma2 devices within 
 
 See [Reseller bouquet selection and customer order](reseller-bouquets.md) for package defaults, per-reseller limits, and per-customer ordering.
 
+## Daily workflow in the reseller panel
+
+**Role:** Reseller with `create_line` permission and enough credits for the selected
+package. The Administrator sets packages, credit balance and group permissions;
+a reseller does not see the Administrator's Settings or EPG-source forms.
+
+1. Open **User Lines → Add Line**. Choose a **Package** and review the displayed
+   cost and duration. Enter a username and password or leave those fields blank
+   to generate them where your permissions allow.
+2. Review the bouquets offered by the package, then click **Purchase**. A
+   successful purchase creates the line and deducts its price from the current
+   balance. If the balance no longer covers the price, nothing is created.
+3. Use **User Lines → Manage Lines** to find the line. Open it again to review
+   its expiry and bouquets before sharing its access details.
+4. **Generate Trial** appears only with `can_generate_trials`; **Active Codes**
+   appears only when `hide_active_codes` is off. For playback checks, use
+   **Live Connections** and **TV Guide** if those entries are visible to your
+   account.
+
+[Reseller menu and gates](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Module/CoreResellerNavbarProvider.php#L55-L105),
+[line form](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Views/reseller/line.php#L140-L232).
+
 ---
 
 ## Overview
@@ -312,7 +334,7 @@ The `ResellerAPIWrapper` class validates the API key, initializes a session via 
 
 ### Session
 
-File: `src/Infrastructure/Bootstrap/reseller_session.php`
+File: `src/Infrastructure/Bootstrap/ResellerScopeBootstrap.php` (`bootSession()`)
 
 - 60-minute timeout with last activity tracking.
 - IP change detection (if `ip_logout` setting enabled).
@@ -322,7 +344,7 @@ File: `src/Infrastructure/Bootstrap/reseller_session.php`
 
 ### Functions bootstrap
 
-File: `src/Infrastructure/Bootstrap/reseller_functions.php`
+File: `src/Infrastructure/Bootstrap/ResellerScopeBootstrap.php` (`bootFunctions()`)
 
 - Loads database and utilities.
 - Initializes `$rUserInfo` and `$rPermissions`.
@@ -370,10 +392,9 @@ GET  /tickets                 → ResellerTicketsController
 | `src/Public/Controllers/Reseller/*.php` | web controllers |
 | `src/Public/routes/reseller.php` | URL routing |
 | `src/Public/Views/reseller/*.php` | view templates |
-| `src/Infrastructure/ResellerApiDispatcher.php` | AJAX action routing |
-| `src/Infrastructure/ResellerTableRenderer.php` | DataTables rendering |
-| `src/Infrastructure/Bootstrap/reseller_session.php` | session management |
-| `src/Infrastructure/Bootstrap/reseller_functions.php` | initialization |
+| `src/Public/routes/reseller.php` | AJAX action routing |
+| `src/Public/Controllers/Reseller/ResellerTableController.php` | DataTables endpoint |
+| `src/Infrastructure/Bootstrap/ResellerScopeBootstrap.php` | session and view context initialization |
 | `src/Core/Auth/Authorization.php` | ownership checks |
 | `src/Core/Auth/PageAuthorization.php` | page-level gating |
 

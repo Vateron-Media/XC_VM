@@ -108,6 +108,6 @@ either turning it on wins.
 | File | Purpose |
 | --- | --- |
 | `src/Core/Config/ConstantsInitializer.php` | static app constants (`appConfig()` map) |
-| `src/Core/Http/RequestGuard.php` | loads `$rSettings`, sets `PHP_ERRORS` |
+| `src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php` | loads streaming settings and sets `PHP_ERRORS` for streaming requests |
 | `src/Core/Error/ErrorHandler.php` | uses `debug_show_errors` behavior |
 | `src/Core/Logging/Logger.php` | debug/verbosity behavior |

@@ -46,7 +46,7 @@ scrape_configs:
 | `xcvm_last_run_age_seconds` | `job` (`root_cron`/`backup`/`cache`) | seconds since it last ran |
 | `xcvm_status_check` | `check` (`servers`, `clock`, `schema`, `crons`, `fanout`, `cluster`, `disk`, `backups`, `certs`, `cache`) | -1 off, 0 ok, 1 warning, 2 failing |
 
-With the cluster API on, the load balancers enrolled in it, as **Servers → Cluster Nodes** shows them:
+With the cluster API on, the load balancers enrolled in it, as the **Cluster Nodes** section under **Servers → Manage Servers** shows them:
 
 | Metric | Labels | Value |
 | --- | --- | --- |

@@ -340,6 +340,7 @@ class PageAuthorization {
 				return Authorization::check('adv', 'settings');
 
 			case 'backups':
+			case 'module_backups':
 			case 'cache':
 			case 'setup':
 				return Authorization::check('adv', 'database');
@@ -383,6 +384,9 @@ class PageAuthorization {
 
 			case 'stream_errors':
 				return Authorization::check('adv', 'stream_errors');
+
+			case 'vod_import_logs':
+				return Authorization::check('adv', 'import_movies') || Authorization::check('adv', 'import_episodes');
 
 			case 'created_channel_mass':
 			case 'stream_mass':

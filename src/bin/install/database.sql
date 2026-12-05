@@ -2236,6 +2236,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `owner_id` int(11) DEFAULT '0',
   `override_packages` text COLLATE utf8_unicode_ci,
   `allowed_bouquets` text COLLATE utf8_unicode_ci DEFAULT NULL,
+  `can_set_forced_country` tinyint(1) NOT NULL DEFAULT '0',
   `hue` varchar(50) COLLATE utf8_unicode_ci DEFAULT NULL,
   `theme` int(1) DEFAULT '0',
   `ui_prefs` text COLLATE utf8_unicode_ci DEFAULT NULL,
@@ -2425,12 +2426,36 @@ CREATE TABLE IF NOT EXISTS `users_packages` (
   `forced_country` varchar(2) COLLATE utf8_unicode_ci DEFAULT NULL,
   `lock_device` tinyint(4) DEFAULT '1',
   `check_compatible` tinyint(4) DEFAULT '1',
+  `preserve_bouquets_on_renewal` tinyint(4) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `is_trial` (`is_trial`),
   KEY `is_official` (`is_official`),
   KEY `can_gen_mag` (`is_mag`) USING BTREE,
   KEY `can_gen_e2` (`is_e2`) USING BTREE,
   KEY `is_line` (`is_line`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `vod_import_logs`
+--
+
+CREATE TABLE IF NOT EXISTS `vod_import_logs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `type` int(1) NOT NULL,
+  `server_id` int(11) NOT NULL,
+  `filename` varchar(4096) NOT NULL,
+  `title` varchar(1024) DEFAULT NULL,
+  `status` int(1) NOT NULL,
+  `stream_id` int(11) NOT NULL DEFAULT 0,
+  `payload` longtext COLLATE utf8_unicode_ci DEFAULT NULL,
+  `dateadded` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `server_id` (`server_id`),
+  KEY `type` (`type`),
+  KEY `status` (`status`),
+  KEY `dateadded` (`dateadded`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 
 -- --------------------------------------------------------

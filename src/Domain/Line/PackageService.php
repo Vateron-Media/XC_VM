@@ -57,6 +57,7 @@ class PackageService {
 				$rArray[$rSelection] = 0;
 			}
 		}
+		$rArray['preserve_bouquets_on_renewal'] = filter_var($rData['preserve_bouquets_on_renewal'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
 
 		$rArray['groups'] = '[' . implode(',', array_map('intval', json_decode($rData['groups_selected'], true))) . ']';
 		$rArray['bouquets'] = AdminHelpers::sortArrayByArray(array_values(json_decode($rData['bouquets_selected'], true)), array_keys(BouquetService::getOrder()));

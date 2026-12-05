@@ -10,7 +10,7 @@
  * Posts to post.php?action=line (ResellerPostController -> ResellerAPI::processLine).
  * ResellerAPI::processData('line') keeps ONLY: edit, trial, bouquets_selected,
  * pair_id, username, password, member_id, package, contact, reseller_notes,
- * allowed_ips, allowed_ua, bypass_ua, is_isplock, isp_clear — this form emits
+ * allowed_ips, allowed_ua, bypass_ua, is_isplock, isp_clear, forced_country — this form emits
  * exactly those. The reseller flow is package-driven: selecting a package calls
  * ./api?action=get_package[_trial] and fills the review table with the package's
  * bouquets as bouquets_selected[] checkboxes (only when allow_change_bouquets),
@@ -84,6 +84,7 @@ $rStatusMessages = [
     STATUS_NO_TRIALS            => 'You cannot generate trials at this time.',
     STATUS_INSUFFICIENT_CREDITS => 'You do not have enough credits to make this purchase.',
     STATUS_INVALID_PACKAGE      => 'Please select a valid package.',
+    STATUS_NO_BOUQUETS          => $language::get('renewal_no_bouquets'),
     // One answer for two rules: the group's minimum length, and the character neither can hold.
     STATUS_INVALID_USERNAME     => $language::get('line_username_rule', ['{num}' => (string) intval($rPermissions['minimum_username_length'])]),
     STATUS_INVALID_PASSWORD     => $language::get('line_password_rule', ['{num}' => (string) intval($rPermissions['minimum_password_length'])]),
@@ -218,6 +219,8 @@ $rStatusMessages = [
                             </select>
                         </div>
 
+                        <?php $rForcedCountryLine = $rLine['forced_country'] ?? ''; $rForcedCountryPackage = $rOrigPackage['forced_country'] ?? ''; require __DIR__ . '/partials/forced_country.php'; ?>
+
                         <div id="package_info" class="row mb-6" style="display:none;">
                             <div class="col-md-6">
                                 <label class="form-label" for="package_cost">Package Cost</label>
@@ -275,9 +278,14 @@ $rStatusMessages = [
                                 <?php endforeach; ?>
                             </select>
                             <div class="form-text small"><?= $language::get('apply_template_to_reorder_categories'); ?></div>
-                            <?php if ($rIsEdit && !empty($rLine['custom_data'])): ?>
-                                <div class="badge bg-label-info mt-2">
-                                    <i class="icon-base ti tabler-check me-1"></i> <?= $language::get('custom_categories_applied_to_line'); ?>
+                            <?php if ($rIsEdit): ?>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                                    <span class="badge bg-label-info">
+                                        <i class="icon-base ti tabler-info-circle me-1"></i><?= htmlspecialchars($language::get('category_order_' . ($categoryTemplateStatus['type'] ?? 'default')) . (!empty($categoryTemplateStatus['name']) ? ': ' . $categoryTemplateStatus['name'] : ''), ENT_QUOTES); ?>
+                                    </span>
+                                    <button type="button" class="btn btn-sm btn-primary" id="custom-category-order" data-line-id="<?= (int) $rLine['id']; ?>">
+                                        <i class="icon-base ti tabler-arrows-sort me-1"></i><?= $language::get('custom_category_order'); ?>
+                                    </button>
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -412,6 +420,19 @@ LayoutRenderer::renderFooter('reseller');
         var errText = <?= json_encode($language::get('error_occured')); ?>;
         var statusMessages = <?= json_encode($rStatusMessages); ?>;
 
+        var customOrder = document.getElementById('custom-category-order');
+        if (customOrder) {
+            customOrder.addEventListener('click', function() {
+                customOrder.disabled = true;
+                fetch('./api?action=category_template_customer&line_id=' + encodeURIComponent(customOrder.getAttribute('data-line-id')), {
+                    method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(function(r) { return r.json(); }).then(function(data) {
+                    if (!data.result || !data.url) { throw new Error(data.message || errText); }
+                    window.location.href = data.url;
+                }).catch(function(error) { customOrder.disabled = false; toast(error.message || errText, 'error'); });
+            });
+        }
+
         var ownerCredits = <?= (float) $rUserInfo['credits']; ?>;
         var allowChangeBouquets = <?= $rAllowChange ? 'true' : 'false'; ?>;
         var userPackage = <?= $rIsEdit ? (intval($rLine['package_id']) ?: 'null') : 'null'; ?>;
@@ -509,6 +530,7 @@ LayoutRenderer::renderFooter('reseller');
                             document.getElementById('package_warning').style.display = data.data.compatible ? 'none' : '';
                             var isp = document.getElementById('is_isplock');
                             if (isp) { isp.checked = (data.data.is_isplock == 1); }
+                            if (window.updateResellerForcedCountry) { window.updateResellerForcedCountry(data.data.forced_country, ''); }
                             document.getElementById('package_cost').value = data.data.cost_credits;
                             document.getElementById('package_duration').value = data.data.duration;
                             document.getElementById('package_info').style.display = '';
@@ -518,6 +540,7 @@ LayoutRenderer::renderFooter('reseller');
                     .catch(function() { /* leave table cleared */ });
             } else {
                 <?php if ($rIsEdit): ?>
+                if (window.updateResellerForcedCountry) { window.updateResellerForcedCountry(<?= json_encode($rOrigPackage['forced_country'] ?? ''); ?>, <?= json_encode($rLine['forced_country'] ?? ''); ?>); }
                 document.getElementById('max_connections').value = lineMaxConnections;
                 document.getElementById('cost_credits').textContent = '0';
                 document.getElementById('remaining_credits').textContent = nf.format(ownerCredits);

@@ -324,7 +324,7 @@ sudo /home/xc_vm/console.php tools ports
 No two panel accounts (administrators, resellers) may share a username; names are compared without case and trailing spaces, so `Admin` and `admin` are one name. When accounts share a name, the database step `068_unique_panel_account_names` fails and prints every such name on an `[ERR]` line; it changes nothing and the panel works as before. Rename all accounts of each listed name but one (Users page), then run the update again:
 
 ```bash
-sudo -u xc_vm /home/xc_vm/console.php update update
+sudo /home/xc_vm/console.php update update
 ```
 
 ---
@@ -356,7 +356,7 @@ The update system downloads from GitHub releases. If it fails:
 Updates are never applied if the checksum doesn't match. Re-run the update after fixing network issues:
 
 ```bash
-sudo -u xc_vm /home/xc_vm/console.php update update
+sudo /home/xc_vm/console.php update update
 ```
 
 ---

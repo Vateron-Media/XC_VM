@@ -424,7 +424,7 @@ sudo /home/xc_vm/console.php service start|stop|restart|reload
 ### Manual Update
 
 ```bash
-sudo -u xc_vm /home/xc_vm/console.php update update
+sudo /home/xc_vm/console.php update update
 ```
 
 Downloads and applies the latest update from GitHub. Usually triggered automatically through the web panel.

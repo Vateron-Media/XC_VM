@@ -1,7 +1,17 @@
 # Backup Strategy
 
+**Role:** Administrator with the `database` permission for the Backups page;
+root for CLI recovery. **Prerequisite for restore:** a verified backup and a
+maintenance window on MAIN. [Page permission](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Views/admin/backups.php#L16-L25).
+
 XC_VM supports automated and manual database backups with local storage, optional Dropbox upload and [off-site copies](operations.md#off-site-backups) to S3-compatible storage or SFTP.
 Backups are managed through the admin panel, CLI commands, and a cron job.
+
+## Module backups
+
+Before uninstalling or fully deleting a module, XC_VM saves the schema and data of the tables named by that module's `database_drop.sql` in `MAIN_HOME/module_backups/`. If a required dump cannot be verified, removal stops before module code or teardown SQL runs. Modules without existing owned tables create no empty backup.
+
+Database administrators can list, inspect, download, restore, and delete these files from **Module Backups**. They are retained until explicitly deleted. Restore verifies the checksum, locks the affected tables, first saves their current state as a safety backup, recreates missing tables from the saved schema, and replaces data in existing tables without downgrading their current schema. Restore stops before changing data if any affected table does not use the transactional InnoDB engine. Tables outside the recorded module table list are never changed. Files use restrictive permissions and are separate from full database backups and the transient `.module_backups` module-file rollback directory.
 
 ---
 
@@ -34,7 +44,7 @@ Backups do **not** include:
 
 ## Configuration
 
-Settings are in the admin panel under **Backups**:
+Open the top-right user menu and select **Backup Settings** to reach **Backups — Settings**:
 
 | Setting | Default | Description |
 | --- | --- | --- |
@@ -50,7 +60,9 @@ Settings are in the admin panel under **Backups**:
 
 ### Manual (admin panel)
 
-Click **Create Backup Now** in the backups page. This runs the cron job in force mode:
+Open **Backup Settings** from the top-right user menu and click **Create Backup Now**. The resulting SQL file appears
+in the Backups list with its size and local/remote status. This runs the cron
+job in force mode:
 
 ```bash
 /home/xc_vm/console.php cron:backups 1
@@ -96,7 +108,9 @@ The same folder holds the dumps MAIN takes on its own, listed in the Backups tab
 
 ### From admin panel
 
-Click **Restore** on any backup entry. Requires confirmation.
+On a test panel, open **Backups** and click **Restore** for a listed backup, then
+confirm. The expected result is a restored database; account and stream changes
+made after that backup are lost. Verify a known record after the panel returns.
 
 Process:
 
@@ -279,7 +293,7 @@ php console.php cluster:import-keys /root/cluster-keys.xcdr
     sudo -u xc_vm /home/xc_vm/console.php cluster:reenrol --all --cred-file=/home/xc_vm/bin/install/fleet.cred --dry-run
     ```
 
-3. Re-enrol one node by ID and check that it comes up on *Servers → Cluster Nodes*. Then re-enrol the others, by ID or with `--all` (which takes the first node again). A run without `--dry-run` deletes the file as soon as it starts, even when it then refuses to run, so write the file again before each run. A file that other users can read is refused, and deleted too:
+3. Re-enrol one node by ID and check that it comes up under *Servers → Manage Servers* in the **Cluster Nodes** section. Then re-enrol the others, by ID or with `--all` (which takes the first node again). A run without `--dry-run` deletes the file as soon as it starts, even when it then refuses to run, so write the file again before each run. A file that other users can read is refused, and deleted too:
 
     ```bash
     sudo -u xc_vm /home/xc_vm/console.php cluster:reenrol 7 --cred-file=/home/xc_vm/bin/install/fleet.cred
@@ -291,7 +305,7 @@ php console.php cluster:import-keys /root/cluster-keys.xcdr
 - Only one `cluster:reenrol` runs at a time, and a node is never enrolled by `server:enrol` and `cluster:reenrol` at once.
 - A node that fails is listed with the reason, and the run goes on: for example a changed host key, a node that does not run this release yet, or a node that cannot reach MAIN's cluster API. Fix the cause and name the node in a new run. The node's agent was already stopped and given new keys if the run got as far as the reachability check, so it may not work again until that new run.
 - A licence refusal stops the run before the next node.
-- Each re-enrolled node starts over like a new node: in the mode *New Node Mode* (Settings → Cluster) gives, with every flow off. Switch its flows on again on *Servers → Cluster Nodes*.
+- Each re-enrolled node starts over like a new node: in the mode *New Node Mode* (Settings → Cluster) gives, with every flow off. Switch its flows on again under *Servers → Manage Servers* in the **Cluster Nodes** section.
 - `server:enrol` still re-enrols a single node.
 
 ---
@@ -310,5 +324,5 @@ php console.php cluster:import-keys /root/cluster-keys.xcdr
 | `src/Domain/Backup/RecoveryBundle.php`, `src/Cli/Commands/BackupOpenBundleCommand.php` | recovery bundle, and `backup:open-bundle` |
 | `src/Domain/Backup/BackupVerifier.php`, `src/Cli/CronJobs/BackupVerifyCronJob.php` | weekly [restore test](operations.md#restore-test) |
 | `src/Public/Views/admin/backups.php` | admin panel UI |
-| `src/Public/Views/admin/api.php` | API endpoint handler |
+| `src/Public/Controllers/Admin/Ajax/BackupAjaxController.php` | admin backup AJAX actions |
 | `src/Public/Controllers/Admin/BackupsController.php` | admin controller |

@@ -6,7 +6,26 @@ viewers. This page explains how MAIN and its load balancers now work together, w
 before, and how to set it up.
 
 You do not need to know how it works inside. If you want the technical details, see
-[Cluster API (MAIN ↔ LB)](../development/cluster-api.md) in the Developer Guide.
+[Cluster API (MAIN ↔ LB)](../development/cluster-api.md) in Developer Docs.
+
+## Fanout and Cluster API are separate switches
+
+**Fanout Delivery** under **Settings → Streaming** controls whether the `xc_fanout`
+daemon serves live viewers. It defaults to on. When switched off, XC_VM uses
+its earlier disk and PHP delivery paths. The Cluster API under
+**Settings → Cluster** controls the signed channel each load balancer opens to MAIN;
+its stored default is off, although the fresh installer attempts to enable it
+when the extension supports it. An API-mode load balancer needs that channel,
+but a single-server panel does not need an API-mode load balancer.
+
+For a single server, follow [Single-server delivery without Fanout or Cluster
+API](first-start.md#single-server-delivery-without-fanout-or-cluster-api).
+If disabling **Enable LB API** fails with **API mode for new nodes needs the
+cluster API on**, set **New Node Mode** to `legacy` in the same settings save.
+The whole save is rejected when this validation fails. Existing API-mode nodes
+must be migrated or retired before removing the channel they depend on.
+[Switch and delivery behavior](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Streaming/Fanout/FanoutMode.php#L8-L26),
+[cluster defaults and validation](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Cluster/ClusterSettings.php#L33-L65).
 
 ## The idea in one minute
 
@@ -134,7 +153,7 @@ Leave the other settings at their defaults. You can come back to them later:
 4. Start the install and follow its progress on the **Server View** page.
 
 At the end of the install, the new load balancer installs its agent from GitHub, creates its own
-keys, checks that it can reach MAIN, and joins the cluster. Open **Servers → Cluster Nodes**: it
+keys, checks that it can reach MAIN, and joins the cluster. Open **Servers → Manage Servers** and expand the node's cluster details: it
 appears there as **active**.
 
 **New Node Mode** (Settings → Cluster) decides how a newly installed load balancer starts. With
@@ -147,7 +166,7 @@ new load balancer installs the old way).
     The server must already be in **Servers → Manage Servers**.
 
     1. Make sure the load balancer is updated to the current release.
-    2. On **Servers → Cluster Nodes**, use **Enrol by code**: choose the server and click **Issue
+    2. On **Servers → Manage Servers**, in the **Cluster Nodes** section, use **Enrol by code**: choose the server and click **Issue
        code**. If the LB must reach MAIN at another address (for example a private IP), type it in
        the *MAIN URL* field first. The page shows a command once.
     3. Run that command on the load balancer as root. It prints a short check code (SAS).
@@ -320,9 +339,9 @@ Only when every load balancer is in mode 2:
    sent it. A load balancer on an older panel release, or RTMP viewers from before they carried
    the proof, show up there as unproven first.
 
-## Everyday use: the Cluster Nodes page
+## Everyday use: Cluster Nodes in Manage Servers
 
-**Servers → Cluster Nodes** is where you watch and control your load balancers:
+**Servers → Manage Servers** shows each load balancer's cluster details in its row and the **Cluster Nodes** section below the table. This is where you watch and control your load balancers:
 
 | You see | It means |
 | --- | --- |
