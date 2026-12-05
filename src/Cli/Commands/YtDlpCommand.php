@@ -133,7 +133,12 @@ class YtDlpCommand implements CommandInterface {
 
 		$rBase = 'https://github.com/' . self::REPO_OWNER . '/' . self::REPO_NAME
 			. '/releases/download/' . rawurlencode($rTag) . '/';
-		$rTmp = $rDir . '/.yt-dlp.new';
+		// Concurrent updates must not overwrite or unlink each other's download.
+		$rTmp = @tempnam($rDir, '.yt-dlp.');
+		if ($rTmp === false) {
+			echo "yt-dlp: cannot create download file\n";
+			return 1;
+		}
 
 		if (!$this->download($rBase . self::ASSET, $rTmp)) {
 			echo 'Failed to download ' . self::ASSET . "\n";
@@ -208,7 +213,7 @@ class YtDlpCommand implements CommandInterface {
 		curl_close($rCurl);
 		fclose($rFp);
 
-		return $rOk !== false && $rCode >= 200 && $rCode < 300 && filesize($rDest) > 0;
+		return $rOk !== false && $rCode >= 200 && $rCode < 300 && @filesize($rDest) > 0;
 	}
 
 	/** Expected sha256 for $rAsset from a SHA256SUMS-style file (`<hash>  <name>`). */

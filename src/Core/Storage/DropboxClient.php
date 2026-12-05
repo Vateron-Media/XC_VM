@@ -46,7 +46,7 @@ class DropboxClient {
 	 */
 	public function __construct(array $app_params = []) {
 		$this->appParams = $app_params;
-		$this->consumerToken = ['t' => $this->appParams['app_key'], 's' => $this->appParams['app_secret']];
+		$this->consumerToken = ['t' => $this->appParams['app_key'] ?? '', 's' => $this->appParams['app_secret'] ?? ''];
 		$this->rootPath = (empty($app_params['app_full_access']) ? 'sandbox' : 'dropbox');
 		$this->requestToken = null;
 		$this->accessToken = null;

@@ -36,7 +36,7 @@ class TmdbCronJob implements CommandInterface {
 
 		TmdbApiService::requireLibrary();
 
-		$this->initCron('XC_VM[TMDB]');
+		$this->initCron('XC_VM[TMDB]', 3600);
 
 		// The TMDb crawl writes catalog rows shared by the whole cluster: MAIN only.
 		if (!NodeRole::isMain()) {
