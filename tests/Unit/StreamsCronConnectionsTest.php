@@ -10,6 +10,27 @@ use XcVm\Cli\CronJobs\StreamsCronJob;
  * the stream's UUIDs, filtered to that stream.
  */
 final class StreamsCronConnectionsTest extends TestCase {
+	public function testPidReaderHandlesProducerRemovingItsFile(): void {
+		if (!defined('STREAMS_PATH')) {
+			define('STREAMS_PATH', MAIN_HOME . '../tests/.tmp/streams/');
+		}
+		if (!is_dir(STREAMS_PATH)) {
+			mkdir(STREAMS_PATH, 0775, true);
+		}
+		$rID = random_int(100000000, 999999999);
+		$rPath = STREAMS_PATH . $rID . '_.pid';
+		try {
+			$this->assertNull($this->call('pidFromFile', $rID));
+			file_put_contents($rPath, '');
+			$this->assertNull($this->call('pidFromFile', $rID));
+			file_put_contents($rPath, "1234\n");
+			$this->assertSame(1234, $this->call('pidFromFile', $rID));
+			unlink($rPath);
+			$this->assertNull($this->call('pidFromFile', $rID));
+		} finally {
+			@unlink($rPath);
+		}
+	}
 
 	/**
 	 * Call a private helper. Whether it is static is an implementation detail

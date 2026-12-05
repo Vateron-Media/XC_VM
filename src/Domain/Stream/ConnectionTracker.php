@@ -81,13 +81,15 @@ class ConnectionTracker {
 			$rServers = ServerRepository::getAll();
 		}
 		$db = self::db();
-		$rRedis = $rSettings['redis_handler'] ? RedisManager::instance() : null;
+		$rRedisEnabled = !empty($rSettings['redis_handler']);
+		$rSplitBy = $rSettings['split_by'] ?? 'con';
+		$rRedis = $rRedisEnabled ? RedisManager::instance() : null;
 		$rFile = ($rProxy ? 'proxy_capacity' : 'servers_capacity');
-		if ($rSettings['redis_handler'] && $rProxy && $rSettings['split_by'] == 'maxclients') {
-			$rSettings['split_by'] = 'guar_band';
+		if ($rRedisEnabled && $rProxy && $rSplitBy == 'maxclients') {
+			$rSplitBy = 'guar_band';
 		}
 
-		if ($rSettings['redis_handler'] && $rRedis) {
+		if ($rRedisEnabled && $rRedis) {
 			$rRows = [];
 			$rResults = null;
 			// One reconnect+retry: phpredis may silently reconnect a broken
@@ -125,15 +127,27 @@ class ConnectionTracker {
 			}
 		} else {
 			if ($rProxy) {
-				$db->query('SELECT `proxy_id`, COUNT(*) AS `online_clients` FROM `lines_live` WHERE `proxy_id` <> 0 AND `hls_end` = 0 GROUP BY `proxy_id`;');
+				if (!$db->query('SELECT `proxy_id`, COUNT(*) AS `online_clients` FROM `lines_live` WHERE `proxy_id` <> 0 AND `hls_end` = 0 GROUP BY `proxy_id`;')) {
+					return [];
+				}
 				$rRows = $db->get_rows(true, 'proxy_id');
 			} else {
-				$db->query('SELECT `server_id`, COUNT(*) AS `online_clients` FROM `lines_live` WHERE `server_id` <> 0 AND `hls_end` = 0 GROUP BY `server_id`;');
+				if (!$db->query('SELECT `server_id`, COUNT(*) AS `online_clients` FROM `lines_live` WHERE `server_id` <> 0 AND `hls_end` = 0 GROUP BY `server_id`;')) {
+					return [];
+				}
 				$rRows = $db->get_rows(true, 'server_id');
+			}
+			if (!is_array($rRows)) {
+				return [];
+			}
+		}
+		foreach ($rRows as $rServerID => $rRow) {
+			if (!isset($rServers[$rServerID])) {
+				unset($rRows[$rServerID]);
 			}
 		}
 
-		if ($rSettings['split_by'] == 'band') {
+		if ($rSplitBy == 'band') {
 			$rServerSpeed = [];
 			foreach (array_keys($rServers) as $rServerID) {
 				$rServerHardware = json_decode($rServers[$rServerID]['server_hardware'], true);
@@ -152,12 +166,12 @@ class ConnectionTracker {
 				$rRows[$rServerID]['capacity'] = (float) ($rCurrentOutput / (($rServerSpeed[$rServerID] ?: 1000)));
 			}
 		} else {
-			if ($rSettings['split_by'] == 'maxclients') {
+			if ($rSplitBy == 'maxclients') {
 				foreach ($rRows as $rServerID => $rRow) {
 					$rRows[$rServerID]['capacity'] = (float) ($rRow['online_clients'] / (($rServers[$rServerID]['total_clients'] ?: 1)));
 				}
 			} else {
-				if ($rSettings['split_by'] == 'guar_band') {
+				if ($rSplitBy == 'guar_band') {
 					foreach ($rRows as $rServerID => $rRow) {
 						$rCurrentOutput = intval($rServers[$rServerID]['watchdog']['bytes_sent'] / 125000);
 						$rRows[$rServerID]['capacity'] = (float) ($rCurrentOutput / (($rServers[$rServerID]['network_guaranteed_speed'] ?: 1)));
@@ -202,8 +216,12 @@ class ConnectionTracker {
 	public static function getConnections(?int $rServerID = null, ?int $rUserID = null, ?int $rStreamID = null, array $rEndedOnMain = [], bool $rSkipRemoteEnded = false): array {
 		global $rSettings;
 		$db = self::db();
-		$rRedis = $rSettings['redis_handler'] ? RedisManager::instance() : null;
-		if ($rSettings['redis_handler'] && $rRedis) {
+		$rRedisEnabled = (bool) ($rSettings['redis_handler'] ?? SettingsManager::get('redis_handler', false));
+		$rRedis = $rRedisEnabled ? RedisManager::instance() : null;
+		if ($rRedisEnabled && !$rRedis) {
+			throw new \RuntimeException('Cannot read live connections: Redis is unavailable');
+		}
+		if ($rRedisEnabled && $rRedis) {
 			if ($rServerID) {
 				$rKeys = $rRedis->zRangeByScore('SERVER#' . $rServerID, '-inf', '+inf');
 			} elseif ($rUserID) {
@@ -214,13 +232,16 @@ class ConnectionTracker {
 				$rKeys = $rRedis->zRangeByScore('LIVE', '-inf', '+inf');
 			}
 
-			// zRangeByScore/mGet return false on a failed connection (e.g. an
-			// unauthenticated socket during a Redis restart) — degrade to empty.
-			if (is_array($rKeys) && count($rKeys) > 0) {
+			// A failed read must not look like no viewers: cron would purge their sockets.
+			if (!is_array($rKeys)) {
+				throw new \RuntimeException('Cannot read live connections from Redis');
+			}
+			if ($rKeys !== []) {
 				$rData = self::records($rRedis, $rKeys);
 				if ($rData !== null) {
 					return [$rKeys, $rData];
 				}
+				throw new \RuntimeException('Cannot read live connection records from Redis');
 			}
 			return [[], []];
 		}
@@ -246,8 +267,14 @@ class ConnectionTracker {
                LEFT JOIN `streams_servers` t5 ON t5.stream_id = t1.stream_id AND t5.server_id = t1.server_id 
                ' . $rExtra . ' 
                ORDER BY t1.activity_id ASC';
-		$db->query($rQuery);
-		return $db->get_rows(true, 'user_id', false);
+		if (!$db->query($rQuery)) {
+			throw new \RuntimeException('Cannot query live connections');
+		}
+		$rRows = $db->get_rows(true, 'user_id', false);
+		if (!is_array($rRows)) {
+			throw new \RuntimeException('Cannot read live connection rows');
+		}
+		return $rRows;
 	}
 
 	/**
@@ -275,19 +302,13 @@ class ConnectionTracker {
 	 * @param int $rAddPID   Process PID to add.
 	 */
 	public static function addToQueue(int $rStreamID, int $rAddPID): void {
-		$rActivePIDs = $rPIDs = [];
-		if (file_exists(SIGNALS_TMP_PATH . 'queue_' . intval($rStreamID))) {
-			$rPIDs = igbinary_unserialize(file_get_contents(SIGNALS_TMP_PATH . 'queue_' . intval($rStreamID)));
-		}
-		foreach ($rPIDs as $rPID) {
-			if (ProcessManager::isRunning($rPID, 'php-fpm')) {
-				$rActivePIDs[] = $rPID;
+		self::withQueueLock($rStreamID, static function (string $rFile) use ($rAddPID): void {
+			$rActivePIDs = array_values(array_filter(self::queuePidsFromFile($rFile), static fn($rPID) => ProcessManager::isRunning($rPID, 'php-fpm')));
+			if (!in_array($rAddPID, $rActivePIDs, true)) {
+				$rActivePIDs[] = $rAddPID;
 			}
-		}
-		if (!in_array($rAddPID, $rActivePIDs, true)) {
-			$rActivePIDs[] = $rAddPID;
-		}
-		file_put_contents(SIGNALS_TMP_PATH . 'queue_' . intval($rStreamID), igbinary_serialize($rActivePIDs), LOCK_EX);
+			FileCache::writeAtomic($rFile, igbinary_serialize($rActivePIDs));
+		});
 	}
 
 	/**
@@ -299,21 +320,50 @@ class ConnectionTracker {
 	 * @param int $rPID      Process PID to remove.
 	 */
 	public static function removeFromQueue(int $rStreamID, int $rPID): void {
-		$rQueueFile = SIGNALS_TMP_PATH . 'queue_' . intval($rStreamID);
-		if (!file_exists($rQueueFile)) {
+		self::withQueueLock($rStreamID, static function (string $rFile) use ($rPID): void {
+			if (!is_file($rFile)) {
+				return;
+			}
+			$rActivePIDs = array_values(array_filter(self::queuePidsFromFile($rFile), static fn($rActivePID) => $rPID != $rActivePID && ProcessManager::isRunning($rActivePID, 'php-fpm')));
+			$rActivePIDs ? FileCache::writeAtomic($rFile, igbinary_serialize($rActivePIDs)) : @unlink($rFile);
+		});
+	}
+
+	/** A missing file is normal when a stream stops while another process reads it. */
+	public static function queuePids(int $rStreamID): array {
+		return self::queuePidsFromFile(SIGNALS_TMP_PATH . 'queue_' . $rStreamID);
+	}
+
+	private static function queuePidsFromFile(string $rFile): array {
+		$rRaw = @file_get_contents($rFile);
+		$rPIDs = is_string($rRaw) ? @igbinary_unserialize($rRaw) : null;
+		return is_array($rPIDs) ? $rPIDs : [];
+	}
+
+	private static function withQueueLock(int $rStreamID, \Closure $rAction): void {
+		if (!is_dir(SIGNALS_TMP_PATH) && !@mkdir(SIGNALS_TMP_PATH, 0755, true) && !is_dir(SIGNALS_TMP_PATH)) {
+			trigger_error('Stream queue directory is unavailable', E_USER_WARNING);
 			return;
 		}
-		$rActivePIDs = [];
-		foreach ((igbinary_unserialize(file_get_contents($rQueueFile)) ?: []) as $rActivePID) {
-			if (ProcessManager::isRunning($rActivePID, 'php-fpm') && $rPID != $rActivePID) {
-				$rActivePIDs[] = $rActivePID;
+		$rFile = SIGNALS_TMP_PATH . 'queue_' . $rStreamID;
+		$rLock = @fopen($rFile . '.lock', 'c');
+		if (!$rLock || !flock($rLock, LOCK_EX)) {
+			if ($rLock) {
+				fclose($rLock);
 			}
+			trigger_error('Cannot lock stream queue ' . $rStreamID, E_USER_WARNING);
+			return;
 		}
-		if (0 < count($rActivePIDs)) {
-			file_put_contents($rQueueFile, igbinary_serialize($rActivePIDs), LOCK_EX);
-		} else {
-			@unlink($rQueueFile);
+		try {
+			$rAction($rFile);
+		} finally {
+			flock($rLock, LOCK_UN);
+			fclose($rLock);
 		}
+	}
+
+	public static function clearQueue(int $rStreamID): void {
+		self::withQueueLock($rStreamID, static fn(string $rFile) => @unlink($rFile));
 	}
 
 	/**

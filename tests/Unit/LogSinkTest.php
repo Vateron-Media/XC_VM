@@ -2,6 +2,10 @@
 
 use PHPUnit\Framework\TestCase;
 use XcVm\Core\Cluster\LogSink;
+use XcVm\Core\Cluster\EventSpool;
+use XcVm\Core\Cluster\NodeFlows;
+use XcVm\Core\Cluster\NodeRole;
+use XcVm\Core\Logging\FileLogger;
 use XcVm\Core\Cluster\Redactor;
 use XcVm\Tests\Support\InstallSchema;
 
@@ -28,6 +32,35 @@ final class LogSinkTest extends TestCase {
 
 	protected function tearDown(): void {
 		LogSink::useSink(null);
+		NodeFlows::usePath(null);
+		NodeRole::useMainBuild(null);
+		EventSpool::useDir(null);
+		FileLogger::setLogFile(null);
+	}
+
+	public function testModeTwoNeverFallsBackToSqlWhenLogFlowIsOff(): void {
+		$dir = sys_get_temp_dir() . '/xcvm-log-sink-' . bin2hex(random_bytes(5));
+		mkdir($dir);
+		try {
+			$flows = $dir . '/flows.json';
+			file_put_contents($flows, json_encode(['mode' => 2, 'flows' => 0, 'state' => 'active']));
+			NodeFlows::usePath($flows);
+			NodeRole::useMainBuild(false);
+			EventSpool::useDir($dir . '/spool/');
+			FileLogger::setLogFile($dir . '/error.log');
+			$db = $this->recorder();
+
+			$this->assertFalse(LogSink::write('ondemand_check', [['stream_id' => 7]], $db));
+			$this->assertSame([], $db->rQueries);
+		} finally {
+			NodeFlows::usePath(null);
+			NodeRole::useMainBuild(null);
+			EventSpool::useDir(null);
+			FileLogger::setLogFile(null);
+			@unlink($dir . '/error.log');
+			@unlink($dir . '/flows.json');
+			@rmdir($dir);
+		}
 	}
 
 	public function testStreamLogsAreOneMultiRowInsert(): void {
@@ -113,6 +146,23 @@ final class LogSinkTest extends TestCase {
 		$this->assertStringContainsString('`last_activity` = CASE `id` WHEN 7 THEN 100 END', $rDb->rQueries[1][0]);
 		$this->assertStringEndsWith('WHERE `id` IN (7);', $rDb->rQueries[1][0]);
 		$this->assertSame(['192.0.2.7', '{"date_end":50,"stream_id":3}'], $rDb->rQueries[1][1]);
+	}
+
+	public function testLegacyLineActivityUsesNullForAnAbsentHmacId(): void {
+		$rDb = new class() {
+			public array $rParams = [];
+			public function query(string $rSql, mixed ...$rParams): bool {
+				$this->rParams = $rParams;
+				return true;
+			}
+			public function last_insert_id(): int {
+				return 0;
+			}
+		};
+		$this->assertTrue(LogSink::insert('activity', [['user_id' => 7, 'hmac_id' => ''], ['hmac_id' => 3]], $rDb));
+		$rIndex = array_search('hmac_id', LogSink::TYPES['activity'][1], true);
+		$this->assertNull($rDb->rParams[$rIndex]);
+		$this->assertSame(3, $rDb->rParams[count(LogSink::TYPES['activity'][1]) + $rIndex]);
 	}
 
 	public function testEveryTypeWritesColumnsItsTableHas(): void {

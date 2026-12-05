@@ -127,6 +127,10 @@ final class MonitorCommandTest extends TestCase {
 		$this->assertSame(8, $seg2, 'segTime kept (already larger)');
 	}
 
+	public function testFailedSegmentProbeKeepsCurrentDuration(): void {
+		$this->assertSame([false, 6], $this->call('persistSegmentDuration', false, 4244, 6));
+	}
+
 	// ── FPS-drop restart ───────────────────────────────────────
 
 	public function testFpsThresholdIsAPercentageOfTheBaseline(): void {

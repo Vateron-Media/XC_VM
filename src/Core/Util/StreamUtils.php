@@ -333,7 +333,10 @@ class StreamUtils {
 	 * @return bool True if the path matches a known XC_VM stream pattern.
 	 */
 	public static function detectXC_VM(string $rURL) {
-		$rPath = parse_url($rURL)['path'];
+		$rPath = parse_url($rURL, PHP_URL_PATH);
+		if (!$rPath) {
+			return false;
+		}
 		$rPathSize = count(explode('/', $rPath));
 		$rRegex = ['/\\/auth\\/(.*)$/m' => 3, '/\\/play\\/(.*)$/m' => 3, '/\\/play\\/(.*)\\/(.*)$/m' => 4, '/\\/live\\/(.*)\\/(\\d+)$/m' => 4, '/\\/live\\/(.*)\\/(\\d+)\\.(.*)$/m' => 4, '/\\/(.*)\\/(.*)\\/(\\d+)\\.(.*)$/m' => 4, '/\\/(.*)\\/(.*)\\/(\\d+)$/m' => 4, '/\\/live\\/(.*)\\/(.*)\\/(\\d+)\\.(.*)$/m' => 5, '/\\/live\\/(.*)\\/(.*)\\/(\\d+)$/m' => 5];
 		foreach ($rRegex as $rQuery => $rCount) {
@@ -356,8 +359,8 @@ class StreamUtils {
 	 * @return array|string|null Segment list, current segment id, or null if missing.
 	 */
 	public static function getPlaylistSegments(string $rPlaylist, int $rPrebuffer = 0, int $rSegmentDuration = 10) {
-		if (file_exists($rPlaylist)) {
-			$rSource = file_get_contents($rPlaylist);
+		$rSource = @file_get_contents($rPlaylist);
+		if ($rSource !== false) {
 			if (preg_match_all('/(.*?).ts/', $rSource, $rMatches)) {
 				if (0 < $rPrebuffer) {
 					// At least one (SegmentReader's rule): none asked for was

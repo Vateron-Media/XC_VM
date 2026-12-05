@@ -95,6 +95,14 @@ final class CacheEngineGroupsTest extends TestCase {
 		$this->assertSame(json_decode(self::EXPECTED, true), $this->generate());
 	}
 
+	public function testScalarCategoryJsonDoesNotAbortPermissionsGeneration(): void {
+		$this->rDb->exec("UPDATE `streams` SET `category_id` = '5' WHERE `id` = 7");
+		$this->rDb->exec("UPDATE `streams_series` SET `category_id` = '5' WHERE `id` = 2");
+		$rGroups = $this->generate();
+		$this->assertArrayHasKey('permissions_1', $rGroups);
+		$this->assertContains(41, $rGroups['permissions_1']['category_ids']);
+	}
+
 	public function testTheEpisodesAreReadOnce(): void {
 		$this->generate();
 		$this->assertCount(1, array_filter($this->rLog->rQueries, static fn(string $rQuery): bool => str_contains($rQuery, 'streams_episodes')));

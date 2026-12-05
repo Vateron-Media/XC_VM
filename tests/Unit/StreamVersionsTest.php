@@ -357,6 +357,17 @@ final class StreamVersionsTest extends TestCase {
 		$this->assertSame(['2:10' => 2, '2:11' => 3, '3:10' => 2, '4:12' => 0, '5:12' => 0, '6:11' => 3], $this->rows());
 	}
 
+	public function testMassEditCanSetAnEmptyCategorySelection(): void {
+		$this->catalogue();
+		$this->rDb->exec('CREATE TABLE `bouquets` (`id` INTEGER PRIMARY KEY AUTO_INCREMENT, `bouquet_order` int)');
+		(new \ReflectionProperty(BouquetService::class, 'db'))->setValue(null, null);
+		$this->assertSame(['status' => STATUS_SUCCESS], StreamService::massEdit([
+			'streams' => '[10]', 'c_category_id' => 1, 'category_id_type' => 'SET',
+		]));
+		$this->rDb->query('SELECT `category_id` FROM `streams` WHERE `id` = 10');
+		$this->assertSame('[]', $this->rDb->get_row()['category_id']);
+	}
+
 	/**
 	 * Every writer of a stream's configuration dispatches its change (or
 	 * stamps it itself), function by function: a named function or method

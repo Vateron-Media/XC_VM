@@ -46,7 +46,7 @@ class StatsCronJob implements CommandInterface {
 	private function loadCron(): void {
 		global $db;
 
-		if (!ServerRepository::getAll()[SERVER_ID]['is_main']) {
+		if (empty(ServerRepository::getAll()[SERVER_ID]['is_main'])) {
 			return;
 		}
 

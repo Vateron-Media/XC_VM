@@ -55,9 +55,15 @@ final class ClusterBusTest extends TestCase {
 	public function testWithoutTheBusCallersPoll(): void {
 		ClusterBus::useSocket(sys_get_temp_dir() . '/no-such-bus-' . bin2hex(random_bytes(4)) . '.sock');
 		$this->assertNull(ClusterBus::client());
+		$this->assertFalse(ClusterBus::running());
 		$this->assertFalse(ClusterBus::wakeNode(5));
 		$this->assertNull(ClusterBus::waitNode(5, 0.1), 'null: poll instead');
 		$this->assertNull(ClusterBus::waitAck(str_repeat('a', 32), 0.1));
+	}
+
+	public function testRunningChecksTheBusSocket(): void {
+		$this->bus();
+		$this->assertTrue(ClusterBus::running(), 'redis-server reports *:0 after startup');
 	}
 
 	public function testAWakeBeforeTheWaitIsNotLostAndWakesCollapse(): void {

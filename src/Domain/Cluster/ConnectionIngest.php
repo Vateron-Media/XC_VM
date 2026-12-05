@@ -233,7 +233,11 @@ final class ConnectionIngest {
 			$started = true;
 			$ok = ConnectionRetirement::seen($rServerID, $rRecord) || self::writeRecord($rServerID, $rRecord, $rFailBatch);
 			if (!$ok) {
-				$own ? $db->rollback() : $db->query('ROLLBACK TO SAVEPOINT xcvm_ingest;');
+				if ($own) {
+					$db->rollback();
+				} elseif (!$db->wasDeadlock()) {
+					$db->query('ROLLBACK TO SAVEPOINT xcvm_ingest;');
+				}
 				$started = false;
 				return false;
 			}
@@ -243,10 +247,18 @@ final class ConnectionIngest {
 			$started = false;
 			return true;
 		} catch (\Throwable $e) {
+			$deadlock = (int) $e->getCode() === 40001 || $db->wasDeadlock();
 			if ($started) {
-				$own ? $db->rollback() : $db->query('ROLLBACK TO SAVEPOINT xcvm_ingest;');
+				if ($own) {
+					$db->rollback();
+				} elseif (!$deadlock) {
+					$db->query('ROLLBACK TO SAVEPOINT xcvm_ingest;');
+				}
 			}
 			if ($rFailBatch) {
+				if ($deadlock) {
+					throw new \RuntimeException('Connection ingest deadlock', 40001, $e);
+				}
 				throw $e;
 			}
 			return false;

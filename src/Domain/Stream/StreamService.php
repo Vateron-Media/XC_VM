@@ -51,6 +51,13 @@ class StreamService {
 	}
 
 	private static function processLocked(array $rData) {
+		$rServerTree = is_string($rData['server_tree_data'] ?? null) ? json_decode($rData['server_tree_data'], true) : null;
+		if (!is_array($rServerTree)) {
+			return ['status' => STATUS_INVALID_INPUT, 'data' => $rData];
+		}
+		if (isset($rData['title_sync']) && $rData['title_sync'] !== '' && (!is_string($rData['title_sync']) || !preg_match('/^[1-9][0-9]*_[1-9][0-9]*\z/', $rData['title_sync']))) {
+			return ['status' => STATUS_INVALID_INPUT, 'data' => $rData];
+		}
 		$rData = Authorization::dropFfmpegArguments($rData);
 		unset($rData['epg_bindings']);
 		global $rSettings;
@@ -191,7 +198,11 @@ class StreamService {
 
 								if ($db->num_rows() > 0) {
 									foreach ($db->get_rows() as $rRow) {
-										foreach (json_decode($rRow['data'], true) as $rChannelID => $rChannelData) {
+										$rChannels = json_decode((string) $rRow['data'], true);
+										if (!is_array($rChannels)) {
+											continue; // An EPG source can exist before its catalogue is imported.
+										}
+										foreach ($rChannels as $rChannelID => $rChannelData) {
 											if (isset($rEPGScan[$rChannelID])) {
 												if (0 < count($rChannelData['langs'])) {
 													$rEPGLang = $rChannelData['langs'][0];
@@ -454,8 +465,6 @@ class StreamService {
 						}
 
 						$rStreamsAdded = [];
-						$rServerTree = json_decode($rData['server_tree_data'], true);
-
 						foreach ($rServerTree as $rServer) {
 							if ($rServer['parent'] != '#') {
 								$rServerID = intval($rServer['id']);
@@ -614,6 +623,13 @@ class StreamService {
 	 * @return array ['status' => STATUS_* constant, ...].
 	 */
 	public static function massEdit(array $rData) {
+		$rServerTree = null;
+		if (isset($rData['c_server_tree'])) {
+			$rServerTree = is_string($rData['server_tree_data'] ?? null) ? json_decode($rData['server_tree_data'], true) : null;
+			if (!is_array($rServerTree)) {
+				return ['status' => STATUS_INVALID_INPUT, 'data' => $rData];
+			}
+		}
 		$db = self::db();
 		set_time_limit(0);
 		ini_set('mysql.connect_timeout', 0);
@@ -684,7 +700,7 @@ class StreamService {
 		if (count($rStreamIDs) > 0) {
 			$rCategoryMap = [];
 
-			if (isset($rData['c_category_id']) && in_array($rData['category_id_type'], ['ADD', 'DEL'])) {
+			if (isset($rData['c_category_id']) && in_array($rData['category_id_type'] ?? '', ['ADD', 'DEL'])) {
 				$db->query('SELECT `id`, `category_id` FROM `streams` WHERE `id` IN (' . implode(',', array_map('intval', $rStreamIDs)) . ');');
 
 				foreach ($db->get_rows() as $rRow) {
@@ -704,7 +720,7 @@ class StreamService {
 
 			foreach ($rStreamIDs as $rStreamID) {
 				if (isset($rData['c_category_id'])) {
-					$rCategories = array_map('intval', $rData['category_id']);
+					$rCategories = array_map('intval', is_array($rData['category_id'] ?? null) ? $rData['category_id'] : []);
 
 					if ($rData['category_id_type'] == 'ADD') {
 						foreach (($rCategoryMap[$rStreamID] ?: []) as $rCategoryID) {
@@ -738,8 +754,6 @@ class StreamService {
 
 				if (isset($rData['c_server_tree'])) {
 					$rStreamsAdded = [];
-					$rServerTree = json_decode($rData['server_tree_data'], true);
-
 					foreach ($rServerTree as $rServer) {
 						if ($rServer['parent'] != '#') {
 							$rServerID = intval($rServer['id']);

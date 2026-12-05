@@ -47,9 +47,12 @@ class StreamingRequestBootstrap {
 
 		// ── 3. Настройки из файлового кэша ───────────────────────
 		global $rSettings;
+		$rSettings = null;
 		if (file_exists(CACHE_TMP_PATH . 'settings')) {
-			$rSettings = igbinary_unserialize(file_get_contents(CACHE_TMP_PATH . 'settings'));
-		} else {
+			$rData = @file_get_contents(CACHE_TMP_PATH . 'settings');
+			$rSettings = $rData === false ? null : @igbinary_unserialize($rData);
+		}
+		if (!is_array($rSettings)) {
 			// Fail-closed: блокировать всё кроме status если кэш отсутствует
 			$rSettings = ['verify_host' => false, 'debug_show_errors' => false, 'enable_cache' => false, 'exit' => true];
 		}
@@ -62,7 +65,7 @@ class StreamingRequestBootstrap {
 				define('HOST', trim(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]));
 			}
 
-			if (is_array($rSettings) && !empty($rSettings['verify_host'])) {
+			if (!empty($rSettings['verify_host'])) {
 				// No list (none built yet, or none on this node): hosts pass, as in HostVerificationStage.
 				$rData = is_file(CACHE_TMP_PATH . 'allowed_domains') ? file_get_contents(CACHE_TMP_PATH . 'allowed_domains') : false;
 				$rAllowedDomains = $rData === false ? [] : (igbinary_unserialize($rData) ?: []);

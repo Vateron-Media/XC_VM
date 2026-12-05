@@ -14,6 +14,15 @@ use XcVm\Core\Storage\DropboxClient;
 final class AuditCoreDataDropboxTlsTest extends TestCase {
 	private const HOST = 'api.dropboxapi.com';
 
+	public function testBearerOnlyClientNeedsNoAppCredentials(): void {
+		set_error_handler(static function (int $rNo, string $rMessage): never { throw new ErrorException($rMessage, 0, $rNo); });
+		try {
+			$this->assertInstanceOf(DropboxClient::class, new DropboxClient());
+		} finally {
+			restore_error_handler();
+		}
+	}
+
 	private string $rDir;
 
 	/** @var resource|null */

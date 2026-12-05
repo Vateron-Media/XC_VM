@@ -14,6 +14,7 @@ use XcVm\Domain\Stream\ContentSink;
 use XcVm\Domain\Stream\NodeStreams;
 use XcVm\Domain\Stream\StreamProcess;
 use XcVm\Domain\Stream\StreamSorter;
+use XcVm\Domain\Stream\StreamSource;
 use XcVm\Domain\Stream\StreamStateWriter;
 use XcVm\Streaming\Codec\FFmpegCommand;
 use XcVm\Streaming\Codec\FFprobeRunner;
@@ -53,6 +54,9 @@ class VodCronJob implements CommandInterface {
 
 	private function loadCron(): void {
 		global $db;
+		if (NodeRole::refusesConnects() && !StreamSource::local()) {
+			return;
+		}
 
 		// This node's streams, from its replica and its own store where they
 		// answer (NodeStreams), else from MAIN's database as before.
@@ -166,6 +170,7 @@ class VodCronJob implements CommandInterface {
 							if (!isset($rMovieProperties['audio']) || ($rFFProbee['codecs']['audio']['codec_name'] ?? null) != $rMovieProperties['audio']) {
 								$rMovieProperties['audio'] = $rFFProbee['codecs']['audio'];
 							}
+							$rMovieProperties['audio_tracks'] = $rFFProbee['codecs']['audio_tracks'] ?? [];
 							if (SettingsManager::get('extract_subtitles')) {
 								if (!isset($rMovieProperties['subtitle']) || ($rFFProbee['codecs']['subtitle']['codec_name'] ?? null) != $rMovieProperties['subtitle']) {
 									$rMovieProperties['subtitle'] = $rFFProbee['codecs']['subtitle'];

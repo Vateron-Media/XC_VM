@@ -489,6 +489,18 @@ final class RedisConnectionCloseTest extends TestCase {
 		$this->assertSame($rKeys[ConnectionTracker::READ_CHUNK], $rData[ConnectionTracker::READ_CHUNK]['uuid']);
 	}
 
+	public function testConnectionLookupUsesBootSettingsWhenLegacyGlobalIsIncomplete(): void {
+		SettingsManager::set(['redis_handler' => 1]);
+		unset($GLOBALS['rSettings']['redis_handler']);
+		try {
+			$this->rRedis->set('viewer', igbinary_serialize(['uuid' => 'viewer']));
+			$this->rRedis->zAdd('LIVE', time(), 'viewer');
+			$this->assertSame(['viewer'], ConnectionTracker::getConnections()[0]);
+		} finally {
+			SettingsManager::set([]);
+		}
+	}
+
 	public function testAnHmacViewersActivityIsWritten(): void {
 		// An HMAC identity has no line (user_id 0): its hmac_id names it.
 		@mkdir(LOGS_TMP_PATH, 0777, true);

@@ -13,6 +13,26 @@ namespace XcVm\Streaming\Codec;
  */
 
 class FFprobeRunner {
+	/** Keep each stream distinct even when titles or languages are identical. */
+	public static function listTracks(array $rProbe): array {
+		$rTracks = [];
+		foreach ($rProbe['streams'] ?? [] as $rStream) {
+			$rKind = $rStream['codec_type'] ?? '';
+			if (!in_array($rKind, ['video', 'audio', 'subtitle'], true)) {
+				continue;
+			}
+			$rTracks[] = [
+				'index' => (int) ($rStream['index'] ?? 0),
+				'kind' => $rKind,
+				'codec' => (string) ($rStream['codec_name'] ?? ''),
+				'language' => (string) ($rStream['tags']['language'] ?? 'und'),
+				'title' => (string) ($rStream['tags']['title'] ?? ''),
+				'default' => !empty($rStream['disposition']['default']),
+			];
+		}
+		return $rTracks;
+	}
+
 	public static function probeStream($rSourceURL, $rFetchArguments = [], $rPrepend = '', $rParse = true) {
 		global $rSettings, $rFFPROBE;
 		$rAnalyseDuration = abs(intval($rSettings['stream_max_analyze']));
@@ -38,6 +58,7 @@ class FFprobeRunner {
 			$rOutput = [];
 			$rOutput['codecs']['video'] = '';
 			$rOutput['codecs']['audio'] = '';
+			$rOutput['codecs']['audio_tracks'] = [];
 			$rOutput['container'] = $rCodecs['format']['format_name'];
 			$rOutput['filename'] = $rCodecs['format']['filename'];
 			$rOutput['bitrate'] = (!empty($rCodecs['format']['bit_rate']) ? $rCodecs['format']['bit_rate'] : null);
@@ -62,6 +83,12 @@ class FFprobeRunner {
 						$rOutput['codecs']['video'] = $rCodec;
 					}
 				} elseif ($rCodec['codec_type'] == 'audio') {
+					$rOutput['codecs']['audio_tracks'][] = [
+						'index' => (int) ($rCodec['index'] ?? 0),
+						'codec_name' => (string) ($rCodec['codec_name'] ?? ''),
+						'tags' => ['language' => $rCodec['tags']['language'] ?? 'und', 'title' => $rCodec['tags']['title'] ?? ''],
+						'disposition' => ['default' => !empty($rCodec['disposition']['default'])],
+					];
 					if (!$rHaveAudio) {
 						$rOutput['codecs']['audio'] = $rCodec;
 						$rHaveAudio = true;

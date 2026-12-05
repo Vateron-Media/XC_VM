@@ -79,9 +79,17 @@ final class ConnectionRetirement {
 			}
 			$save = false;
 			return true;
-		} catch (\Throwable) {
+		} catch (\Throwable $e) {
+			$deadlock = (int) $e->getCode() === 40001 || $db->wasDeadlock();
 			if ($save) {
-				$own ? $db->rollback() : $db->query('ROLLBACK TO SAVEPOINT xcvm_retirement;');
+				if ($own) {
+					$db->rollback();
+				} elseif (!$deadlock) {
+					$db->query('ROLLBACK TO SAVEPOINT xcvm_retirement;');
+				}
+			}
+			if ($deadlock && !$own) {
+				throw new \RuntimeException('Connection retirement deadlock', 40001, $e);
 			}
 			return false;
 		} finally {

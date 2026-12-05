@@ -58,7 +58,7 @@ final class ClusterSettingsTest extends TestCase {
 
 	public function testScanRoots(): void {
 		$this->assertSame([['lb_scan_roots' => '["/mnt/media","/srv"]'], []], $this->norm(['lb_scan_roots' => "/mnt/media/\n\n/srv\n/srv"]));
-		$this->assertSame([['lb_scan_roots' => '["/home/xc_vm/content","/mnt","/media"]'], []], $this->norm(['lb_scan_roots' => '']), 'empty = defaults');
+		$this->assertSame([['lb_scan_roots' => '["/home","/mnt","/media"]'], []], $this->norm(['lb_scan_roots' => '']), 'empty = defaults');
 		foreach (['relative/dir', '/mnt/../etc', '/mnt//x', '/'] as $rBad) {
 			$this->assertSame([[], [['lb_scan_roots', 'cluster_error_scan_roots']]], $this->norm(['lb_scan_roots' => $rBad]), $rBad);
 		}

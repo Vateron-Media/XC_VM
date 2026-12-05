@@ -36,6 +36,12 @@ class ChannelService {
 	 */
 	public static function process(array $rData) {
 		$rData = Authorization::dropFfmpegArguments($rData);
+		// Unselected multiselects arrive as null or are absent from form/API data.
+		foreach (['bouquets', 'category_id'] as $rSelection) {
+			if (!is_array($rData[$rSelection] ?? null)) {
+				$rData[$rSelection] = [];
+			}
+		}
 		global $rSettings;
 		$db = self::db();
 		if (isset($rData['edit'])) {
@@ -272,7 +278,7 @@ class ChannelService {
 
 		if (0 < count($rStreamIDs)) {
 			$rCategoryMap = [];
-			if (isset($rData['c_category_id']) && in_array($rData['category_id_type'], ['ADD', 'DEL'])) {
+			if (isset($rData['c_category_id']) && in_array($rData['category_id_type'] ?? '', ['ADD', 'DEL'])) {
 				$db->query('SELECT `id`, `category_id` FROM `streams` WHERE `id` IN (' . implode(',', array_map('intval', $rStreamIDs)) . ');');
 				foreach ($db->get_rows() as $rRow) {
 					$rCategoryMap[$rRow['id']] = (json_decode($rRow['category_id'], true) ?: []);
@@ -289,7 +295,7 @@ class ChannelService {
 			$rEncQuery = $rAddQuery = '';
 			foreach ($rStreamIDs as $rStreamID) {
 				if (isset($rData['c_category_id'])) {
-					$rCategories = array_map('intval', $rData['category_id']);
+					$rCategories = array_map('intval', is_array($rData['category_id'] ?? null) ? $rData['category_id'] : []);
 					if ($rData['category_id_type'] == 'ADD') {
 						foreach (($rCategoryMap[$rStreamID] ?: []) as $rCategoryID) {
 							if (!in_array($rCategoryID, $rCategories)) {

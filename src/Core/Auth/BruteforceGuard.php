@@ -52,6 +52,10 @@ class BruteforceGuard {
 		return [];
 	}
 
+	private static function floodDirReady(): bool {
+		return is_dir(FLOOD_TMP_PATH) || @mkdir(FLOOD_TMP_PATH, 0755, true) || is_dir(FLOOD_TMP_PATH);
+	}
+
 	/**
 	 * Resolve the user's IP address.
 	 */
@@ -164,6 +168,10 @@ class BruteforceGuard {
 
 		$floodExclude = array_map([NetworkUtils::class, 'canonicalIP'], array_filter(array_unique(explode(',', $settings['flood_ips_exclude'] ?? ''))));
 		if (in_array($ip, $floodExclude)) {
+			return;
+		}
+		if (!self::floodDirReady()) {
+			trigger_error('Flood state directory is unavailable', E_USER_WARNING);
 			return;
 		}
 
@@ -321,6 +329,10 @@ class BruteforceGuard {
 		if (in_array($ip, $floodExclude)) {
 			return;
 		}
+		if (!self::floodDirReady()) {
+			trigger_error('Flood state directory is unavailable', E_USER_WARNING);
+			return;
+		}
 
 		$floodType = (!is_null($mac) ? 'mac' : 'user');
 		if ($macAttempt !== null) {
@@ -443,6 +455,10 @@ class BruteforceGuard {
 		if (in_array($ip, $floodExclude)) {
 			return;
 		}
+		if (!self::floodDirReady()) {
+			trigger_error('Flood state directory is unavailable', E_USER_WARNING);
+			return;
+		}
 
 		$userFile = FLOOD_TMP_PATH . intval($user['id']) . '_' . $ip;
 		$floodRow = (file_exists($userFile) ? json_decode(file_get_contents($userFile), true) : null);
@@ -469,13 +485,16 @@ class BruteforceGuard {
 	/**
 	 * Filter out expired attempts from the list.
 	 *
-	 * @param array $attempts   Array of attempts (keyed or indexed by time)
+	 * @param array|null $attempts Array of attempts; malformed cache may omit them.
 	 * @param int   $frequency  Time window in seconds
 	 * @param bool  $list       If true, treat as indexed array; otherwise as associative
 	 * @return array Filtered attempts
 	 */
-	public static function truncateAttempts(array $attempts, int $frequency, bool $list = false): array {
+	public static function truncateAttempts(?array $attempts, int $frequency, bool $list = false): array {
 		$allowed = [];
+		if ($attempts === null) {
+			return $allowed;
+		}
 		$now = time();
 
 		if ($list) {

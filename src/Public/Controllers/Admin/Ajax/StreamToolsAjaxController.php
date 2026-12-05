@@ -3,6 +3,7 @@
 namespace XcVm\Public\Controllers\Admin\Ajax;
 
 use XcVm\Core\Config\SettingsManager;
+use XcVm\Core\Cluster\NodeRpc;
 use XcVm\Core\Http\CurlClient;
 use XcVm\Core\Http\RequestManager;
 use XcVm\Core\Module\SourceDriverRegistry;
@@ -13,6 +14,7 @@ use XcVm\Domain\Server\ServerRepository;
 use XcVm\Domain\Stream\StreamRepository;
 use XcVm\Domain\Stream\ProviderService;
 use XcVm\Streaming\Codec\FfmpegPaths;
+use XcVm\Streaming\Codec\FFprobeRunner;
 
 /**
  * Admin-ajax controller for "Streams & VOD" tools, lists and reviews.
@@ -30,6 +32,22 @@ use XcVm\Streaming\Codec\FfmpegPaths;
  * @license AGPL-3.0 https://www.gnu.org/licenses/agpl-3.0.html
  */
 class StreamToolsAjaxController extends BaseAjaxController {
+	/** Probe the selected source on the node that owns the file. */
+	public function probeMovieFile(): never {
+		$this->requireXhr();
+		$this->gateAny([['adv', 'add_movie'], ['adv', 'edit_movie'], ['adv', 'add_episode'], ['adv', 'edit_episode']]);
+		$rSource = (string) RequestManager::get('source');
+		if (!preg_match('~^s:([1-9][0-9]*):(/.+)$~D', $rSource, $rMatch)) {
+			$this->fail(['error' => 'Select a local video file on a server.']);
+		}
+		$rReply = NodeRpc::request((int) $rMatch[1], ['action' => 'probe_file', 'path' => $rMatch[2]], 45);
+		$rResult = json_decode((string) $rReply, true);
+		if (!is_array($rResult) || ($rResult['result'] ?? false) !== true) {
+			$this->fail(['error' => 'Could not scan this file.']);
+		}
+		$this->ok(['tracks' => FFprobeRunner::listTracks($rResult)]);
+	}
+
 	/** action=review_selection — resolve created-channel source streams for review. */
 	public function reviewSelection(): never {
 		$this->requireXhr();

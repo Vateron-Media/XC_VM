@@ -164,7 +164,7 @@ class SearchAjaxController extends BaseAjaxController {
 				foreach ($db->get_rows() as $rRow) {
 					$rServerCount[$rRow['stream_id']] = ($rServerCount[$rRow['stream_id']] ?? 0) + 1;
 
-					if ($rServers[$rRow['server_id']]['server_online']) {
+					if (!empty($rServers[$rRow['server_id']]['server_online'])) {
 						$rRow['priority'] = (0 < $rRow['pid'] ? 1 : 0);
 					} else {
 						$rRow['priority'] = 0;
@@ -395,7 +395,7 @@ class SearchAjaxController extends BaseAjaxController {
 			'connections_link' => 'live_connections?stream_id=' . $rItem['id'],
 			'status' => $this->streamStatusPayload($rActualStatus, $rItem, $rServerItem),
 			'rating' => ($rItem['type'] == 2) ? $this->ratingData($rProperties['rating'] ?? 0, $rItem['year'] ?? '') : null,
-			'actions' => $this->streamActions($rItem, $rActualStatus, $rPage, $rConnections),
+			'actions' => $this->streamActions($rItem, $rActualStatus, $rPage, $rConnections, $rServerItem),
 		];
 	}
 
@@ -708,7 +708,7 @@ class SearchAjaxController extends BaseAjaxController {
 	 * @param array{entity: string, page: string, text: string} $rPageInfo streamPage() descriptor
 	 * @return array<int, array<string, mixed>>
 	 */
-	private function streamActions(array $rItem, int $rActualStatus, array $rPageInfo, int $rConnections): array {
+	private function streamActions(array $rItem, int $rActualStatus, array $rPageInfo, int $rConnections, ?array $rServerItem): array {
 		$rId = intval($rItem['id']);
 		$rPage = $rPageInfo['page'];
 		$rEntity = $rPageInfo['entity'];
@@ -720,7 +720,7 @@ class SearchAjaxController extends BaseAjaxController {
 			}
 
 			$rActions[] = ['kind' => 'navigate', 'target' => $rPage . '?id=' . $rId, 'icon' => 'mdi-pencil', 'title' => 'Edit'];
-			$rRunning = in_array(intval($rActualStatus), [1, 2, 3], true) || $rItem['on_demand'] == 1 || $rActualStatus == 5 || $rActualStatus == 7;
+			$rRunning = in_array(intval($rActualStatus), [1, 2, 3], true) || ($rServerItem['on_demand'] ?? 0) == 1 || $rActualStatus == 5 || $rActualStatus == 7;
 
 			$rActions[] = $rRunning
 				? ['kind' => 'api', 'entity' => 'stream', 'sub' => 'stop', 'id' => $rId, 'icon' => 'mdi-stop', 'title' => 'Stop', 'enabled' => true]

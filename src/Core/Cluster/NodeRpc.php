@@ -25,7 +25,7 @@ final class NodeRpc {
 	public const ACTIONS = [
 		'closeConnection', 'force_stream', 'fpm_status', 'free_streams', 'free_temp',
 		'get_archive_files', 'get_certificate_info', 'get_free_space', 'get_pids',
-		'kill_pid', 'kill_plex', 'probe', 'reload_nginx', 'restore_images',
+		'kill_pid', 'kill_plex', 'probe', 'probe_file', 'reload_nginx', 'restore_images',
 		'rtmp_kill', 'rtmp_stats', 'scandir', 'scandir_recursive', 'signal_send',
 		'ssl_log', 'stats', 'stream', 'streams_ramdisk', 'vod', 'vod_download',
 	];

@@ -6,6 +6,7 @@ use XcVm\Core\Cache\FileCache;
 use XcVm\Core\Cluster\DataPlane;
 use XcVm\Core\Cluster\NodeFlows;
 use XcVm\Core\Cluster\NodeLease;
+use XcVm\Core\Cluster\NodeRole;
 use XcVm\Core\Cluster\QueueSink;
 use XcVm\Core\Cluster\ReplicaStreamCache;
 use XcVm\Core\Cluster\SignalDispatcher;
@@ -61,8 +62,8 @@ class StreamProcess {
 	 */
 	public static function deleteCache(array $rSources) {
 		foreach ($rSources as $rSource) {
-			if (file_exists(CACHE_TMP_PATH . md5($rSource))) {
-				unlink(CACHE_TMP_PATH . md5($rSource));
+			if (file_exists(CACHE_TMP_PATH . hash('sha256', $rSource))) {
+				unlink(CACHE_TMP_PATH . hash('sha256', $rSource));
 			}
 		}
 	}
@@ -178,6 +179,9 @@ class StreamProcess {
 		// A node fenced past its drain releases its producers (plan, section 9,
 		// FENCED; cron:streams) and starts none, whoever asks, until it lifts.
 		if (NodeLease::refusesEverything()) {
+			return self::MONITOR_FENCED;
+		}
+		if (NodeRole::refusesConnects() && !StreamSource::local()) {
 			return self::MONITOR_FENCED;
 		}
 		// A serve-only LB relays a loopback stream (parent_id > 0) through its Go
@@ -985,7 +989,10 @@ class StreamProcess {
 	 */
 	private static function pidFromFileOrColumn(int $rStreamID, string $rColumn, string $rSuffix) {
 		if (file_exists(STREAMS_PATH . $rStreamID . $rSuffix)) {
-			return intval(file_get_contents(STREAMS_PATH . $rStreamID . $rSuffix));
+			$rPid = @file_get_contents(STREAMS_PATH . $rStreamID . $rSuffix);
+			if ($rPid !== false) {
+				return intval($rPid);
+			}
 		}
 		if (StreamSource::local()) {
 			return intval(StreamRuntime::get($rStreamID)[$rColumn] ?? 0);
@@ -994,6 +1001,11 @@ class StreamProcess {
 		$db->query('SELECT `' . $rColumn . '` FROM `streams_servers` WHERE `server_id` = ? AND `stream_id` = ? LIMIT 1;', SERVER_ID, $rStreamID);
 		$rStreamServer = $db->get_row();
 		return intval($rStreamServer[$rColumn] ?? 0);
+	}
+
+	/** A failed background launch has no PID; never publish that stream as running. */
+	private static function launchedPid(int $rStreamID): int {
+		return max(0, intval(@file_get_contents(STREAMS_PATH . $rStreamID . '_.pid')));
 	}
 
 	/**
@@ -2089,7 +2101,7 @@ class StreamProcess {
 	 * so a source with nothing cached gets the minimum buildLive() needs.
 	 */
 	private static function cachedProbe(string $rSource, string $rStreamSource): array {
-		$rCache = CACHE_TMP_PATH . md5($rSource);
+		$rCache = CACHE_TMP_PATH . hash('sha256', $rSource);
 		if (file_exists($rCache)) {
 			$rProbe = @igbinary_unserialize((string) @file_get_contents($rCache));
 			if (is_array($rProbe) && !isset($rProbe['codecs']) && isset($rProbe['streams'])) {
@@ -2115,7 +2127,7 @@ class StreamProcess {
 		}
 		if (StreamSource::local()) {
 			$rCandidates[] = intval(StreamRuntime::get($rStreamID)['monitor_pid'] ?? 0);
-		} else {
+		} elseif (!NodeRole::refusesConnects()) {
 			self::db()->query('SELECT `monitor_pid` FROM `streams_servers` WHERE `stream_id` = ? AND `server_id` = ?', $rStreamID, SERVER_ID);
 			if (self::db()->num_rows() > 0) {
 				$rCandidates[] = intval(self::db()->get_row()['monitor_pid']);
@@ -2548,9 +2560,7 @@ class StreamProcess {
 			posix_kill($rPID, 9);
 		}
 
-		if (file_exists(SIGNALS_TMP_PATH . 'queue_' . intval($rStreamID))) {
-			unlink(SIGNALS_TMP_PATH . 'queue_' . intval($rStreamID));
-		}
+		ConnectionTracker::clearQueue(intval($rStreamID));
 
 		// Drop any xc_fanout daemon ingest listener for this stream (ADR 0003, A2).
 		// No-op when the daemon isn't reachable.
@@ -2804,7 +2814,10 @@ class StreamProcess {
 					// registers its ingest, moments after it starts.
 					self::writeStreamKeyIv($rStreamID);
 					shell_exec(PHP_BIN . ' ' . MAIN_HOME . 'console.php loopback ' . intval($rStreamID) . ' ' . intval($rStream['server_info']['parent_id']) . ' >/dev/null 2>/dev/null & echo $! > ' . STREAMS_PATH . intval($rStreamID) . '_.pid');
-					$rPID = intval(file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
+					$rPID = self::launchedPid($rStreamID);
+					if ($rPID === 0) {
+						return false;
+					}
 					$rCurrentSource = DataPlane::relayUrl($rServers, intval($rStream['server_info']['parent_id']), intval($rStreamID), (string) $rSettings['live_streaming_pass']);
 					StreamStateWriter::update(intval($rStreamID), intval(SERVER_ID), ['delay_available_at' => null, 'to_analyze' => 0, 'stream_started' => time(), 'stream_info' => null, 'stream_status' => 2, 'pid' => $rPID, 'progress_info' => json_encode([]), 'current_source' => $rCurrentSource], $db);
 					self::updateStream($rStreamID);
@@ -2827,9 +2840,13 @@ class StreamProcess {
 	 * @return mixed Start result.
 	 */
 	public static function startLLOD(int $rStreamID, array $rStreamInfo, array $rStreamArguments, ?string $rForceSource = null) {
+		$rSources = ($rForceSource ? [$rForceSource] : json_decode((string) ($rStreamInfo['stream_source'] ?? ''), true));
+		if (!is_array($rSources) || !is_string($rSources[0] ?? null) || trim($rSources[0]) === '') {
+			echo "LLOD stream $rStreamID: no source configured\n";
+			return false;
+		}
 		$db = self::db();
 		self::clearStreamPidSegments($rStreamID);
-		$rSources = ($rForceSource ? [$rForceSource] : json_decode($rStreamInfo['stream_source'], true));
 		$rArgumentMap = [];
 		foreach ($rStreamArguments as $rStreamArgument) {
 			$rArgumentMap[$rStreamArgument['argument_key']] = ['value' => $rStreamArgument['value'], 'argument_default_value' => $rStreamArgument['argument_default_value']];
@@ -2838,7 +2855,10 @@ class StreamProcess {
 		// its ingest, moments after it starts.
 		self::writeStreamKeyIv($rStreamID);
 		shell_exec(PHP_BIN . ' ' . MAIN_HOME . 'console.php llod ' . intval($rStreamID) . ' "' . base64_encode(json_encode($rSources)) . '" "' . base64_encode(json_encode($rArgumentMap)) . '" >/dev/null 2>/dev/null & echo $! > ' . STREAMS_PATH . intval($rStreamID) . '_.pid');
-		$rPID = intval(file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
+		$rPID = self::launchedPid($rStreamID);
+		if ($rPID === 0) {
+			return false;
+		}
 		StreamStateWriter::update(intval($rStreamID), intval(SERVER_ID), ['delay_available_at' => null, 'to_analyze' => 0, 'stream_started' => time(), 'stream_info' => null, 'stream_status' => 2, 'pid' => $rPID, 'progress_info' => json_encode([]), 'current_source' => $rSources[0]], $db);
 		self::updateStream($rStreamID);
 		return ['main_pid' => $rPID, 'stream_source' => $rSources[0], 'delay_enabled' => false, 'parent_id' => 0, 'delay_start_at' => null, 'playlist' => STREAMS_PATH . $rStreamID . '_.m3u8', 'transcode' => false, 'offset' => 0];
@@ -2968,6 +2988,7 @@ class StreamProcess {
 				$rStreamSource = '';
 				$rProtocol = '';
 				$rFFProbeOutput = [];
+				$rProbeCacheHit = false;
 				$rDriver = null;
 				$rArgsByKey = array_column($rStream['stream_arguments'], null, 'argument_key');
 				foreach ($rSources as $rSource) {
@@ -3013,20 +3034,13 @@ class StreamProcess {
 						break;
 					}
 
-					if ($rFromCache && file_exists(CACHE_TMP_PATH . md5($rSource)) && time() - filemtime(CACHE_TMP_PATH . md5($rSource)) <= 300) {
-						// Cache key must match the write below and the existence check
-						// above (both md5($rSource)); reading md5($rStreamSource) here
-						// fetched a different file, so the cache always missed.
-						$rFFProbeOutput = igbinary_unserialize(file_get_contents(CACHE_TMP_PATH . md5($rSource)));
-
-						if ($rFFProbeOutput && (isset($rFFProbeOutput['streams']) || isset($rFFProbeOutput['codecs']))) {
-							echo 'Got stream information via cache' . "\n";
-
-							break;
-						}
-					} else {
-						// A stale cache entry means a fresh probe, and a write of its result below.
-						$rFromCache = $rFromCache && !file_exists(CACHE_TMP_PATH . md5($rSource));
+					// A concurrent cache cleanup is a miss; probe the source and replace the cache.
+					$rCachedProbe = $rFromCache ? FileCache::getCache(hash('sha256', $rSource), 300) : false;
+					if (is_array($rCachedProbe) && (isset($rCachedProbe['streams']) || isset($rCachedProbe['codecs']))) {
+						$rFFProbeOutput = $rCachedProbe;
+						$rProbeCacheHit = true;
+						echo 'Got stream information via cache' . "\n";
+						break;
 					}
 
 					if (!$rStream['server_info']['on_demand'] || !$rLLOD) {
@@ -3070,10 +3084,8 @@ class StreamProcess {
 						return 0;
 					}
 
-					if (!$rFromCache) {
-						// md5() only names the probe's cache file, as every reader above does; it protects nothing.
-						// nosemgrep: php.lang.security.weak-crypto.weak-crypto
-						FileCache::writeAtomic(CACHE_TMP_PATH . md5($rSource), igbinary_serialize($rFFProbeOutput));
+					if (!$rProbeCacheHit) {
+						FileCache::writeAtomic(CACHE_TMP_PATH . hash('sha256', $rSource), igbinary_serialize($rFFProbeOutput));
 					}
 				}
 
@@ -3170,11 +3182,9 @@ class StreamProcess {
 				$rPIDRetries = 0;
 				while ($rPIDRetries < 10) {
 					usleep(50000); // 50ms
-					if (file_exists(STREAMS_PATH . $rStreamID . '_.pid')) {
-						$rPID = intval(file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
-						if ($rPID > 0) {
-							break;
-						}
+					$rPID = self::launchedPid($rStreamID);
+					if ($rPID > 0) {
+						break;
 					}
 					$rPIDRetries++;
 				}

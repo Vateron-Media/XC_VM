@@ -56,12 +56,8 @@ class ErrorsCronJob implements CommandInterface {
 
 	/** @return list<array<string, mixed>> panel_logs rows, deduplicated. */
 	private function parseLog(string $logFile): array {
-		if (!file_exists($logFile)) {
-			return [];
-		}
-
-		$fp = fopen($logFile, 'r');
-		if (!$fp) {
+		$fp = @fopen($logFile, 'r');
+		if ($fp === false) {
 			return [];
 		}
 
@@ -152,7 +148,7 @@ class ErrorsCronJob implements CommandInterface {
 	private function loadCron(array $rIgnoreErrors): void {
 		global $db;
 
-		$rErrorRows = [];
+		$rErrorRows = $rErrorFiles = [];
 		foreach ([STREAMS_PATH] as $rPath) {
 			if ($rHandle = opendir($rPath)) {
 				while (false !== ($fileEntry = readdir($rHandle))) {
@@ -171,7 +167,7 @@ class ErrorsCronJob implements CommandInterface {
 									}
 								}
 							}
-							unlink($rFile);
+							$rErrorFiles[] = $rFile;
 						}
 					}
 				}
@@ -179,8 +175,10 @@ class ErrorsCronJob implements CommandInterface {
 			}
 		}
 
-		if (SettingsManager::get('stream_logs_save') && $rErrorRows !== []) {
-			LogSink::write('stream_error', $rErrorRows, $db);
+		if ($rErrorRows === [] || LogSink::write('stream_error', $rErrorRows, $db)) {
+			foreach ($rErrorFiles as $rFile) {
+				unlink($rFile);
+			}
 		}
 
 		$rLog = LOGS_TMP_PATH . 'error_log.log';

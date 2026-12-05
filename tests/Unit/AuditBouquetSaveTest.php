@@ -19,7 +19,7 @@ final class AuditBouquetSaveTest extends TestCase {
 	 * @return array{status: int, insert_id: mixed, queries: list<string>, series: mixed, free: list<int>}
 	 *         `free`: whether another session could have the bouquet $rEdit when its row was written, then after the save.
 	 */
-	private function save(array $rPosted, ?int $rEdit = null): array {
+	private function save(array $rPosted, ?int $rEdit = null, bool $rAsArray = false): array {
 		$rCode = 'define("PHP_BIN", "/bin/true");'
 			. 'require ' . var_export(dirname(__DIR__) . '/bootstrap.php', true) . ';'
 			. 'error_reporting(E_ERROR | E_PARSE);'
@@ -45,7 +45,7 @@ final class AuditBouquetSaveTest extends TestCase {
 			. '};'
 			. '$rLog = new \XcVm\Tests\Support\QueryLogDb($rLive);'
 			. '\XcVm\Domain\Bouquet\BouquetService::setDb($rLog);'
-			. '$rForm = ["bouquet_name" => "Sports", "bouquet_data" => ' . var_export(json_encode($rPosted), true) . '];'
+			. '$rForm = ["bouquet_name" => "Sports", "bouquet_data" => ' . var_export($rAsArray ? $rPosted : json_encode($rPosted), true) . '];'
 			. '$rFree = [];'
 			. ($rEdit === null ? '' : '$rForm["edit"] = ' . $rEdit . ';'
 				. '$db->exec("INSERT INTO `bouquets` (`id`, `bouquet_name`, `bouquet_channels`, `bouquet_movies`, `bouquet_radios`, `bouquet_series`, `bouquet_order`) VALUES (' . $rEdit . ', \'Sport\', \'[]\', \'[]\', \'[]\', \'[9]\', 1)");'
@@ -84,6 +84,12 @@ final class AuditBouquetSaveTest extends TestCase {
 
 		$this->assertSame(1, $rSaved['status']);
 		$this->assertSame([7, 9], $rSaved['series'], 'the posted series the panel has');
+	}
+
+	public function testArrayBouquetDataIsAccepted(): void {
+		$rSaved = $this->save(['stream' => [1], 'movies' => [2], 'radios' => [4], 'series' => [7]], null, true);
+		$this->assertSame(1, $rSaved['status']);
+		$this->assertSame([7], $rSaved['series']);
 	}
 
 	public function testTheSeriesListIsLookedUpAsIntegers(): void {

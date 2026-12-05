@@ -349,7 +349,9 @@ class UsersCronJob implements CommandInterface {
 			if ($rRedis) {
 				$rStreamMap = [];
 
-				$db->query('SELECT `stream_id`, `bitrate` FROM `streams_servers` WHERE `server_id` = ? AND `bitrate` IS NOT NULL;', SERVER_ID);
+				if (!$db->query('SELECT `stream_id`, `bitrate` FROM `streams_servers` WHERE `server_id` = ? AND `bitrate` IS NOT NULL;', SERVER_ID)) {
+					return;
+				}
 				foreach ($db->get_rows() as $rRow) {
 					$bitrate = intval($rRow['bitrate']);
 					if ($bitrate > 0) {
@@ -393,7 +395,9 @@ class UsersCronJob implements CommandInterface {
 
 				unset($rStreamMap);
 			} else {
-				$db->query('SELECT `lines_live`.`uuid`, `streams_servers`.`bitrate` FROM `lines_live` LEFT JOIN `streams_servers` ON `lines_live`.`stream_id` = `streams_servers`.`stream_id` AND `lines_live`.`server_id` = `streams_servers`.`server_id` WHERE `lines_live`.`server_id` = ?;', SERVER_ID);
+				if (!$db->query('SELECT `lines_live`.`uuid`, `streams_servers`.`bitrate` FROM `lines_live` LEFT JOIN `streams_servers` ON `lines_live`.`stream_id` = `streams_servers`.`stream_id` AND `lines_live`.`server_id` = `streams_servers`.`server_id` WHERE `lines_live`.`server_id` = ?;', SERVER_ID)) {
+					return;
+				}
 
 				foreach ($db->get_rows() as $rRow) {
 					$bitrate = intval($rRow['bitrate']);
@@ -405,7 +409,9 @@ class UsersCronJob implements CommandInterface {
 
 			if (!$rRedis) {
 				$rUUIDMap = [];
-				$db->query('SELECT `uuid`, `activity_id` FROM `lines_live`;');
+				if (!$db->query('SELECT `uuid`, `activity_id` FROM `lines_live`;')) {
+					return;
+				}
 				foreach ($db->get_rows() as $rRow) {
 					$rUUIDMap[$rRow['uuid']] = $rRow['activity_id'];
 				}
@@ -441,15 +447,21 @@ class UsersCronJob implements CommandInterface {
 
 			if (count($rDivergenceUpdate) > 0) {
 				$rUpdateQuery = implode(',', $rDivergenceUpdate);
-				$db->query('INSERT INTO `lines_divergence`(`uuid`,`divergence`) VALUES ' . $rUpdateQuery . ' ON DUPLICATE KEY UPDATE `divergence`=VALUES(`divergence`);');
+				if (!$db->query('INSERT INTO `lines_divergence`(`uuid`,`divergence`) VALUES ' . $rUpdateQuery . ' ON DUPLICATE KEY UPDATE `divergence`=VALUES(`divergence`);')) {
+					return;
+				}
 			}
 
 			if (!$rRedis && count($rLiveQuery) > 0) {
 				$rLiveQueryStr = implode(',', $rLiveQuery);
-				$db->query('INSERT INTO `lines_live`(`activity_id`,`divergence`) VALUES ' . $rLiveQueryStr . ' ON DUPLICATE KEY UPDATE `divergence`=VALUES(`divergence`);');
+				if (!$db->query('INSERT INTO `lines_live`(`activity_id`,`divergence`) VALUES ' . $rLiveQueryStr . ' ON DUPLICATE KEY UPDATE `divergence`=VALUES(`divergence`);')) {
+					return;
+				}
 			}
 
-			shell_exec('rm -f ' . escapeshellarg($rDir) . '*');
+			foreach ($rConnectionSpeeds as $rFile) {
+				@unlink($rFile);
+			}
 		}
 	}
 

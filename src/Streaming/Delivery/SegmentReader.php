@@ -14,10 +14,8 @@ namespace XcVm\Streaming\Delivery;
 
 class SegmentReader {
 	public static function getPlaylistSegments($rPlaylist, $rPrebuffer = 0, $rSegmentDuration = 10) {
-		if (!file_exists($rPlaylist)) {
-			return null;
-		}
-		return self::selectSegments(file_get_contents($rPlaylist), $rPrebuffer, $rSegmentDuration);
+		$rSource = @file_get_contents($rPlaylist);
+		return $rSource === false ? null : self::selectSegments($rSource, $rPrebuffer, $rSegmentDuration);
 	}
 
 	/**
@@ -82,11 +80,12 @@ class SegmentReader {
 	 * @return float Sum of segment durations in seconds.
 	 */
 	public static function playlistBufferedSeconds($rPlaylist) {
-		if (!is_file($rPlaylist)) {
+		$rSource = @file_get_contents($rPlaylist);
+		if ($rSource === false) {
 			return 0.0;
 		}
 		$rTotal = 0.0;
-		$rSource = str_replace(["\r\n", "\r"], "\n", (string) file_get_contents($rPlaylist));
+		$rSource = str_replace(["\r\n", "\r"], "\n", $rSource);
 		foreach (self::parseSegmentDurations($rSource) as $rPair) {
 			$rTotal += $rPair[0];
 		}

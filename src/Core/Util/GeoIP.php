@@ -23,8 +23,8 @@ namespace XcVm\Core\Util;
  */
 
 class GeoIP {
-	/** @var string Cache directory for GeoIP lookups */
-	protected static $cachePath;
+	/** Cache directory for GeoIP lookups. */
+	protected static ?string $cachePath = null;
 
 	/**
 	 * Get ISP information for an IP address
@@ -108,10 +108,13 @@ class GeoIP {
 	 * Check if an ISP name is in the blocked list
 	 *
 	 * @param string $ispName ISP name to check
-	 * @param array $blockedISPs Array of blocked ISP entries (each with 'isp' and 'blocked' keys)
+	 * @param array|false $blockedISPs Array of blocked ISP entries, or false when the read failed.
 	 * @return int 0 = not blocked, 1+ = blocked type
 	 */
-	public static function isISPBlocked(string $ispName, array $blockedISPs) {
+	public static function isISPBlocked(string $ispName, array|false $blockedISPs) {
+		if ($blockedISPs === false) {
+			return 1; // Keep ISP blocking fail closed when its list cannot be read.
+		}
 		foreach ($blockedISPs as $entry) {
 			if (strtolower($ispName) === strtolower($entry['isp'])) {
 				return (int) $entry['blocked'];
@@ -137,14 +140,9 @@ class GeoIP {
 	 * @return string
 	 */
 	protected static function getCachePath() {
-		if (self::$cachePath !== null) {
-			return self::$cachePath;
-		}
-
-		if (defined('CONS_TMP_PATH')) {
-			self::$cachePath = CONS_TMP_PATH;
-		} else {
-			self::$cachePath = (defined('TMP_PATH') ? TMP_PATH : '/tmp/') . 'connections/';
+		self::$cachePath ??= defined('CONS_TMP_PATH') ? CONS_TMP_PATH : (defined('TMP_PATH') ? TMP_PATH : '/tmp/') . 'connections/';
+		if (!is_dir(self::$cachePath)) {
+			@mkdir(self::$cachePath, 0755, true);
 		}
 
 		return self::$cachePath;

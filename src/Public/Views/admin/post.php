@@ -1219,7 +1219,7 @@ if (1 < $rICount) { ?>
 
 					foreach ($db->get_rows() as $rRow) {
 						$rProperties = json_decode($rRow['movie_properties'], true);
-						$rRating = (floatval($rProperties['rating']) ?: 0);
+						$rRating = floatval($rProperties['rating'] ?? 0);
 
 						if ($rRow['rating'] == $rRating) {
 						} else {
@@ -1233,7 +1233,7 @@ if (1 < $rICount) { ?>
 
 					foreach ($db->get_rows() as $rRow) {
 						$rProperties = json_decode($rRow['movie_properties'], true);
-						$rTMDBID = ($rProperties['tmdb_id'] ?: null);
+						$rTMDBID = $rProperties['tmdb_id'] ?? null;
 
 						if ($rRow['tmdb_id'] != $rTMDBID) {
 							$db->query('UPDATE `streams` SET `tmdb_id` = ? WHERE `id` = ?;', $rTMDBID, $rRow['id']);

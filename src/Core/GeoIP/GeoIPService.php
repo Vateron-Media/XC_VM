@@ -26,6 +26,9 @@ class GeoIPService {
 	 */
 	public static function getIPInfo(string $rIP) {
 		if (!empty($rIP)) {
+			if (!is_dir(CONS_TMP_PATH)) {
+				@mkdir(CONS_TMP_PATH, 0755, true);
+			}
 			if (!file_exists(CONS_TMP_PATH . md5($rIP) . '_geo2')) {
 				$rResponse = self::readMmdb('GEOLITE2_BIN', $rIP);
 				if ($rResponse) {
@@ -69,6 +72,9 @@ class GeoIPService {
 	 */
 	public static function getISP(string $rIP) {
 		if (!empty($rIP)) {
+			if (!is_dir(CONS_TMP_PATH)) {
+				@mkdir(CONS_TMP_PATH, 0755, true);
+			}
 			$rResponse = (file_exists(CONS_TMP_PATH . md5($rIP) . '_isp') ? json_decode(file_get_contents(CONS_TMP_PATH . md5($rIP) . '_isp'), true) : null);
 			if (!is_array($rResponse)) {
 				$rResponse = self::readMmdb('GEOISP_BIN', $rIP);

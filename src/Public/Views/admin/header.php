@@ -23,7 +23,7 @@ if (count(get_included_files()) == 1) {
     exit();
 }
 
-$rUpdate  = (json_decode((string) SettingsManager::getAll()['update_data'], true) ?: []);
+$rUpdate  = (json_decode((string) SettingsManager::get('update_data'), true) ?: []);
 /**
  * Shared navbar helpers (identical contract to legacy header.php). Guarded so a
  * single request only ever defines them once regardless of which header ran.

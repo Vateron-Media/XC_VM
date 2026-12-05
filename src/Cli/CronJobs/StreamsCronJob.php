@@ -7,9 +7,11 @@ use XcVm\Cli\CommandInterface;
 use XcVm\Cli\CronTrait;
 use XcVm\Core\Cluster\AgentConnections;
 use XcVm\Core\Cluster\NodeLease;
+use XcVm\Core\Cache\FileCache;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Diagnostics\DiagnosticsService;
 use XcVm\Core\Process\ProcessManager;
+use XcVm\Core\Process\ProcessRunner;
 use XcVm\Core\Util\StreamUtils;
 use XcVm\Domain\Stream\ConnectionTracker;
 use XcVm\Domain\Stream\NodeStreams;
@@ -54,6 +56,11 @@ class StreamsCronJob implements CommandInterface {
 		return 0;
 	}
 
+	private static function pidFromFile(int $rStreamID): ?int {
+		$rPID = intval(@file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
+		return $rPID > 0 ? $rPID : null;
+	}
+
 	/**
 	 * Whether handing a stream (whose watchdog is gone) to the fanout supervisor
 	 * must restart its producer rather than adopt it.
@@ -65,7 +72,7 @@ class StreamsCronJob implements CommandInterface {
 	 * the channel does not blink.
 	 */
 	private function handOverNeedsRestart(array $rStream): int {
-		$rPID = file_exists(STREAMS_PATH . $rStream['stream_id'] . '_.pid') ? intval(@file_get_contents(STREAMS_PATH . $rStream['stream_id'] . '_.pid')) : intval($rStream['pid']);
+		$rPID = self::pidFromFile(intval($rStream['stream_id'])) ?? intval($rStream['pid']);
 		if (!ProcessManager::isStreamRunning($rPID, $rStream['stream_id'])) {
 			return 0; // nothing running: a plain start
 		}
@@ -227,8 +234,8 @@ class StreamsCronJob implements CommandInterface {
 						}
 
 						$rAdminQueue = $rQueue = 0;
-						if (SettingsManager::getBool('on_demand_instant_off') && file_exists(SIGNALS_TMP_PATH . 'queue_' . intval($rStream['stream_id']))) {
-							foreach ((igbinary_unserialize(file_get_contents(SIGNALS_TMP_PATH . 'queue_' . intval($rStream['stream_id']))) ?: []) as $rPID) {
+						if (SettingsManager::getBool('on_demand_instant_off')) {
+							foreach (ConnectionTracker::queuePids(intval($rStream['stream_id'])) as $rPID) {
 								if (ProcessManager::isRunning($rPID, 'php-fpm')) {
 									$rQueue++;
 								}
@@ -256,7 +263,7 @@ class StreamsCronJob implements CommandInterface {
 					}
 					if ($rStream['tv_archive_server_id'] == SERVER_ID && !ProcessManager::isNamedProcessRunning($rStream['tv_archive_pid'], 'TVArchive', $rStream['stream_id'])) {
 						echo 'Start TV Archive...' . "\n";
-						shell_exec(PHP_BIN . ' ' . MAIN_HOME . 'console.php archive ' . intval($rStream['stream_id']) . ' >/dev/null 2>/dev/null & echo $!');
+						ProcessRunner::start([PHP_BIN, MAIN_HOME . 'console.php', 'archive', (string) intval($rStream['stream_id'])]);
 					}
 
 					foreach (glob(STREAMS_PATH . $rStream['stream_id'] . '_*.ts.enc') as $rFile) {
@@ -265,10 +272,16 @@ class StreamsCronJob implements CommandInterface {
 						}
 					}
 
-					if (file_exists(STREAMS_PATH . $rStream['stream_id'] . '_.pid')) {
-						$rPID = intval(file_get_contents(STREAMS_PATH . $rStream['stream_id'] . '_.pid'));
-					} else {
-						$rPID = intval(shell_exec("ps aux | grep -v grep | grep '/" . intval($rStream['stream_id']) . "_.m3u8' | awk '{print \$2}'"));
+					$rStreamID = intval($rStream['stream_id']);
+					$rPID = self::pidFromFile($rStreamID);
+					if (!ProcessManager::isStreamRunning($rPID, $rStreamID)) {
+						$rPID = 0;
+						foreach (ProcessManager::findProcessPIDs(['/' . $rStreamID . '_.m3u8']) as $rCandidatePID) {
+							if (ProcessManager::isStreamRunning($rCandidatePID, $rStreamID)) {
+								$rPID = $rCandidatePID;
+								break;
+							}
+						}
 					}
 					$rActivePIDs[] = intval($rPID);
 
@@ -349,8 +362,8 @@ class StreamsCronJob implements CommandInterface {
 							}
 							$rProgress = $rReport !== [] ? json_encode($rReport) : ($rStream['progress_info'] ?: json_encode([]));
 							file_put_contents($rProgressPath, '');
-							if ($rStream['fps_restart']) {
-								file_put_contents(STREAMS_PATH . $rStream['stream_id'] . '_.progress_check', $rProgress);
+							if ($rStream['fps_restart'] && isset($rReport['fps'])) {
+								FileCache::writeAtomic(STREAMS_PATH . $rStream['stream_id'] . '_.progress_check', json_encode($rReport));
 							}
 						} else {
 							$rProgress = $rStream['progress_info'];
@@ -400,7 +413,7 @@ class StreamsCronJob implements CommandInterface {
 					// A producer still running is the stream's own: the new monitor
 					// takes it as it is (it reads the same pid), so the last check of
 					// this pass does not take it for a leftover.
-					$rActivePIDs[] = file_exists(STREAMS_PATH . $rStream['stream_id'] . '_.pid') ? intval(file_get_contents(STREAMS_PATH . $rStream['stream_id'] . '_.pid')) : intval($rStream['pid']);
+					$rActivePIDs[] = self::pidFromFile(intval($rStream['stream_id'])) ?? intval($rStream['pid']);
 					if (StreamProcess::startMonitor($rStream['stream_id'], $this->handOverNeedsRestart($rStream)) === StreamProcess::MONITOR_PHP) {
 						usleep(50000); // stagger PHP monitor spawns
 					}

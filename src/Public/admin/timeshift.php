@@ -54,6 +54,15 @@ if (!empty($rRequestData['uitoken'])) {
 	// The playlist's segment URLs carry the password.
 	generate404();
 }
+$rRequestData = RequestManager::getAll(); // A uitoken may have supplied stream, start and duration.
+
+$rValidRange = isset($rRequestData['start'], $rRequestData['duration'])
+	&& (is_string($rRequestData['start']) || is_int($rRequestData['start']))
+	&& (bool) preg_match('/^(\d{1,10}|\d{8}-\d{1,2}|\d{4}-\d{1,2}-\d{1,2}:\d{1,2}-\d{1,2}(?:[:-]\d{1,2})?)$/D', (string) $rRequestData['start'])
+	&& is_numeric($rRequestData['duration']) && (int) $rRequestData['duration'] > 0;
+if (empty($rRequestData['stream']) || !in_array($rRequestData['extension'] ?? null, ['m3u8', 'ts'], true) || (empty($rRequestData['segment']) && !$rValidRange)) {
+	generate404();
+}
 
 // This node's stream row: MAIN's database (opened now, as before), or with
 // its replica and its own store none at all (StreamSource::local).
@@ -64,7 +73,10 @@ $rStreamID = intval($rRequestData['stream']);
 $rExtension = $rRequestData['extension'];
 
 if (empty($rRequestData['segment'])) {
-	$rStartDate = $rRequestData['start'];
+	$rStartDate = $rRequestData['start'] ?? null;
+	if (!is_string($rStartDate) && !is_int($rStartDate)) {
+		generate404();
+	}
 	$rDuration = $rRequestData['duration'];
 
 	$rTimestamp = StreamUtils::timeshiftStartTimestamp($rStartDate);

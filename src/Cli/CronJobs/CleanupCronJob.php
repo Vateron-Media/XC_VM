@@ -12,6 +12,7 @@ use XcVm\Core\Cluster\SettingsAudit;
 use XcVm\Core\Cluster\StreamRuntime;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Diagnostics\DiagnosticsService;
+use XcVm\Core\Process\ProcessManager;
 use XcVm\Core\Process\ProcessRunner;
 use XcVm\Domain\Server\InstallCredentials;
 use XcVm\Domain\Stream\ContentSink;
@@ -95,6 +96,11 @@ class CleanupCronJob implements CommandInterface {
 		return !NodeRole::refusesConnects() || StreamSource::local();
 	}
 
+	private static function activeArchiveWorker(int $rID): bool {
+		$rPid = (int) @file_get_contents(STREAMS_PATH . $rID . '_.archive');
+		return ProcessManager::isNamedProcessRunning($rPid, 'TVArchive', $rID);
+	}
+
 	private function loadCron(): void {
 		global $db;
 
@@ -117,8 +123,11 @@ class CleanupCronJob implements CommandInterface {
 		if (intval(SettingsManager::get('cleanup')) == 1) {
 			$rStreams = NodeStreams::fileStreams($db);
 			foreach ($rStreams === null ? [] : glob(STREAMS_PATH . '*') as $rFilename) {
-				$rID = intval(rtrim(explode('.', basename($rFilename))[0], '_')) . "\n";
+				$rID = intval(rtrim(explode('.', basename($rFilename))[0], '_'));
 				if (0 < $rID && !in_array($rID, $rStreams)) {
+					if (basename($rFilename) === $rID . '_.archive' && self::activeArchiveWorker($rID)) {
+						continue;
+					}
 					echo 'Deleting: ' . $rFilename . "\n";
 					unlink($rFilename);
 				}
@@ -132,6 +141,10 @@ class CleanupCronJob implements CommandInterface {
 				// stream of that number's archive and removed with it.
 				if (0 < $rID && basename($rStreamID) === (string) $rID && is_dir($rStreamID)) {
 					if (!isset($rArchive[$rID])) {
+						// An archive worker may still be closing its current minute after the setting changed.
+						if (self::activeArchiveWorker($rID)) {
+							continue;
+						}
 						echo 'Deleting: ' . $rStreamID . "\n";
 						// An argument list, no shell: the directory is one argument whatever its name.
 						ProcessRunner::run(['rm', '-rf', '--', $rStreamID], true);
@@ -192,6 +205,7 @@ class CleanupCronJob implements CommandInterface {
 							if (!isset($rMovieProperties['audio']) || $rFFProbee['codecs']['audio']['codec_name'] != $rMovieProperties['audio']) {
 								$rMovieProperties['audio'] = $rFFProbee['codecs']['audio'];
 							}
+							$rMovieProperties['audio_tracks'] = $rFFProbee['codecs']['audio_tracks'] ?? [];
 							if (SettingsManager::get('extract_subtitles')) {
 								if (!isset($rMovieProperties['subtitle']) || $rFFProbee['codecs']['subtitle']['codec_name'] != $rMovieProperties['subtitle']) {
 									$rMovieProperties['subtitle'] = $rFFProbee['codecs']['subtitle'];

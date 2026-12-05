@@ -52,6 +52,13 @@ final class RadioServiceProcessTest extends TestCase {
 		$this->assertSame(STATUS_INVALID_INPUT, $rResult['status']);
 	}
 
+	public function testInvalidSelectionIsRejectedBeforeSaving(): void {
+		$rResult = RadioService::process(['stream_display_name' => 'My Radio', 'bouquets' => 'bad']);
+		$this->assertSame(STATUS_INVALID_INPUT, $rResult['status']);
+		$this->db->query('SELECT stream_display_name FROM streams WHERE id = 5');
+		$this->assertSame('old', $this->db->get_row()['stream_display_name']);
+	}
+
 	public function testNoSourcesWhenStreamSourceEmpty(): void {
 		// Edit path (avoids verifyPostTable): valid + authorized, but no source.
 		$rResult = RadioService::process([

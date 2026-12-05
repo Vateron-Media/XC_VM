@@ -83,8 +83,8 @@ class InternalApiController {
 					$rStreamID = intval($rFileSplit[0]);
 					$rFileSize = intval($rSplit[4]);
 
-					if (0 < $rStreamID & 0 < $rFileSize) {
-						$rReturn['streams'][$rStreamID] += $rFileSize;
+					if (0 < $rStreamID && 0 < $rFileSize) {
+						$rReturn['streams'][$rStreamID] = ($rReturn['streams'][$rStreamID] ?? 0) + $rFileSize;
 					}
 				}
 
@@ -351,6 +351,14 @@ class InternalApiController {
 				$this->probeStream($rRequest);
 
 				break;
+
+			case 'probe_file':
+				$rPath = (string) ($rRequest['path'] ?? '');
+				if (!is_file($rPath) || !in_array(strtolower(pathinfo($rPath, PATHINFO_EXTENSION)), ['mp4', 'mkv', 'avi', 'mpg', 'flv', '3gp', 'm4v', 'wmv', 'mov', 'ts'], true) || !ClusterSettings::pathAllowed($rPath, $rSettings['lb_scan_roots'] ?? null)) {
+					exit(json_encode(['result' => false]));
+				}
+				$rProbe = FFprobeRunner::probeStream($rPath, ['-protocol_whitelist file,pipe'], '', false);
+				exit(json_encode(['result' => is_array($rProbe), 'streams' => $rProbe['streams'] ?? []], JSON_INVALID_UTF8_SUBSTITUTE));
 
 			default:
 				exit(json_encode(['result' => false]));

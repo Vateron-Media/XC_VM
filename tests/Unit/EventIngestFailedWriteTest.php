@@ -135,6 +135,10 @@ final class EventIngestFailedWriteTest extends TestCase {
 				return $this->rInner->get_row();
 			}
 
+			public function get_col() {
+				return $this->rInner->get_col();
+			}
+
 			public function get_raw_rows(): array {
 				return $this->rInner->get_raw_rows();
 			}
@@ -171,6 +175,10 @@ final class EventIngestFailedWriteTest extends TestCase {
 
 			public function wasDeadlock(): bool {
 				return $this->rWasDeadlock;
+			}
+
+			public function isInTransaction() {
+				return $this->rInner->pdo->inTransaction();
 			}
 		};
 		DatabaseFactory::set($this->rFailing);
@@ -334,6 +342,35 @@ final class EventIngestFailedWriteTest extends TestCase {
 		$this->assertSame(4, $rAfter['cursors']['useq_p1'], 'the cursor advanced on the retry');
 		$this->assertSame(['start'], array_column($rAfter['streams_logs'], 'action'), 'the batch applied once, not twice');
 		$this->assertSame(['cccc'], array_column($rAfter['lines_divergence'], 'uuid'));
+	}
+
+	public function testConnectionDeadlockKeepsItsCodeThroughUnlockAndRetriesWholeBatch(): void {
+		SettingsManager::set(['redis_handler' => 0, 'cluster_api_enabled' => 1, 'save_closed_connection' => 0, 'allowed_ips_admin' => '']);
+		$rDb = $this->failingDb(null);
+		$rDb->rDeadlockRe = '/^INSERT INTO `lines_live`/';
+		$rDb->rDeadlock = 1;
+		$rEvent = array_slice(array_values(array_filter($this->p0(), static fn(array $event): bool => $event['type'] === 'conn.upsert')), 0, 1);
+		$this->assertSame(['ok' => true, 'useq' => 1, 'applied' => 1, 'dropped' => 0], $this->ingest('p0', $rEvent));
+		$this->assertSame(0, $rDb->rDeadlock);
+		$this->assertSame(1, $this->state()['cursors']['useq_p0']);
+		$this->assertSame(0, count(array_filter($rDb->rRan, static fn(string $query): bool => str_starts_with($query, 'ROLLBACK TO SAVEPOINT xcvm_ingest'))));
+	}
+
+	public function testRetirementDeadlockRetriesWholeBatchWithoutLostSavepoints(): void {
+		SettingsManager::set(['redis_handler' => 0, 'cluster_api_enabled' => 1, 'save_closed_connection' => 0, 'allowed_ips_admin' => '']);
+		$this->rDb->exec((string) file_get_contents(MAIN_HOME . 'migrations/database/up/103_connection_retirements.sql'));
+		$this->rDb->query('UPDATE lines_live SET hls_end = 1, date_start = 1799999000 WHERE uuid = ?', 'cccc');
+		$rDb = $this->failingDb(null);
+		$rDb->rDeadlockRe = '/^SET STATEMENT innodb_lock_wait_timeout=0 FOR DELETE FROM lines_live/';
+		$rDb->rDeadlock = 1;
+		$rEvent = [['type' => 'conn.upsert', 'd' => ['record' => ['uuid' => 'cccc', 'user_id' => 7, 'stream_id' => 100, 'container' => 'ts', 'date_start' => 1800000000, 'hls_last_read' => 1, 'hls_end' => 0]]]];
+		$this->assertSame(['ok' => true, 'useq' => 1, 'applied' => 1, 'dropped' => 0], $this->ingest('p0', $rEvent));
+		$this->assertSame(0, $rDb->rDeadlock);
+		$this->assertSame(1, $this->state()['cursors']['useq_p0']);
+		$this->rDb->query('SELECT date_start, hls_end FROM lines_live WHERE uuid = ?', 'cccc');
+		$this->assertSame([1800000000, 0], array_values(array_map('intval', $this->rDb->get_row())));
+		$this->assertSame(2, count(array_filter($rDb->rRan, static fn(string $query): bool => str_starts_with($query, 'SET STATEMENT innodb_lock_wait_timeout=0 FOR DELETE FROM lines_live'))));
+		$this->assertSame(0, count(array_filter($rDb->rRan, static fn(string $query): bool => str_starts_with($query, 'ROLLBACK TO SAVEPOINT'))));
 	}
 
 	/**

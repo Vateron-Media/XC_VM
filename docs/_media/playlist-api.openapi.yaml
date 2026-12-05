@@ -167,7 +167,7 @@ paths:
           `{URL#:}` is the URL with `:` encoded as `%3A`.
         - VOD with no container falls back to `.mp4`.
         - RTMP output: `{rtmp_url}{stream_id}?username=…&password=…`
-        - `m3u_plus` adds `timeshift="N"` (archive days) on archived channels and `tvg-id` only on live rows.
+        - `m3u_plus` adds `timeshift="N" catchup="shift" catchup-days="N"` (archive days) on archived channels and `tvg-id` only on live rows.
           Episodes are named `{Series} S01E02`. Rows repeat for each category only when the template
           contains `{CATEGORY}`.
 
@@ -277,7 +277,7 @@ paths:
                   value: |
                     #EXTM3U x-tvg-url="http://tv.example.com/epg/demo/s3cret"
                     #EXT-X-SESSION-DATA:DATA-ID="com.xc_vm.2_7_2"
-                    #EXTINF:-1 timeshift="7" tvg-id="BBCOne.uk" tvg-name="UK: BBC One HD" tvg-logo="http://example.com/logos/bbc1.png" group-title="UK | Entertainment",UK: BBC One HD
+                    #EXTINF:-1 timeshift="7" catchup="shift" catchup-days="7" tvg-id="BBCOne.uk" tvg-name="UK: BBC One HD" tvg-logo="http://example.com/logos/bbc1.png" group-title="UK | Entertainment",UK: BBC One HD
                     http://tv.example.com/demo/s3cret/1043.ts
                     #EXTINF:-1 tvg-name="Inception (2010)" tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg" group-title="Movies | Action",Inception (2010)
                     http://tv.example.com/movie/demo/s3cret/50012.mkv

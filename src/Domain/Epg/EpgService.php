@@ -254,7 +254,14 @@ class EpgService {
 	 * @param int $rProgrammeID Programme id.
 	 * @return array|null The programme, or null if not found.
 	 */
-	public static function getProgramme(int $rStreamID, int $rProgrammeID) {
+	public static function getProgramme(mixed $rStreamID, mixed $rProgrammeID) {
+		if ((!is_int($rStreamID) && !(is_string($rStreamID) && ctype_digit($rStreamID)))
+			|| (!is_int($rProgrammeID) && !(is_string($rProgrammeID) && ctype_digit($rProgrammeID)))
+		) {
+			return null;
+		}
+		$rStreamID = (int) $rStreamID;
+		$rProgrammeID = (int) $rProgrammeID;
 		$rData = self::getStreamEpg($rStreamID, null, null, true);
 		if (isset($rData[$rProgrammeID])) {
 			return $rData[$rProgrammeID];

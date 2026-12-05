@@ -37,6 +37,7 @@ final class TreeOwnership {
 		'tmp/',
 		// Module installs from the panel, and the licences cron:module_licenses renews.
 		'Modules/',
+		'modules_archives/',
 		// certbot's keys, which only their owner reads.
 		'bin/certbot/',
 		'bin/cluster_bus/',

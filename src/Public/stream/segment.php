@@ -7,6 +7,7 @@ use XcVm\Core\License\LicenseGate;
 use XcVm\Core\Util\Encryption;
 use XcVm\Core\Util\NetworkUtils;
 use XcVm\Domain\Stream\ConnectionTracker;
+use XcVm\Infrastructure\Cache\CacheReader;
 use XcVm\Streaming\AsyncFileOperations;
 use XcVm\Streaming\Codec\FfmpegPaths;
 use XcVm\Streaming\Delivery\SignalSender;
@@ -27,8 +28,11 @@ header('Access-Control-Allow-Origin: *');
 header('X-Content-Type-Options: nosniff');
 set_time_limit(0);
 
-$rSettings = igbinary_unserialize(file_get_contents(CACHE_TMP_PATH . 'settings'));
-$rServers = igbinary_unserialize(file_get_contents(CACHE_TMP_PATH . 'servers'));
+$rSettings = CacheReader::get('settings');
+$rServers = CacheReader::get('servers');
+if (!is_array($rSettings) || !is_array($rServers)) {
+	generate404();
+}
 if (!defined('SERVER_ID')) {
 	define('SERVER_ID', intval(ConfigReader::get('server_id')));
 }

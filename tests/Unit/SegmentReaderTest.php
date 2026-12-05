@@ -74,6 +74,12 @@ final class SegmentReaderTest extends TestCase {
 		$this->assertNull(SegmentReader::selectSegments("#EXTM3U\n#EXT-X-VERSION:3\n", 10, 10));
 	}
 
+	public function testMissingPlaylistHasNoSegmentsOrBufferedSeconds(): void {
+		$path = sys_get_temp_dir() . '/xcvm-missing-' . bin2hex(random_bytes(6)) . '.m3u8';
+		$this->assertNull(SegmentReader::getPlaylistSegments($path, 10));
+		$this->assertSame(0.0, SegmentReader::playlistBufferedSeconds($path));
+	}
+
 	// ── playlistBufferedSeconds (on-demand prebuffer gate) ─────
 
 	public function testPlaylistBufferedSecondsSumsExtinf(): void {

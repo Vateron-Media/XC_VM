@@ -56,8 +56,7 @@ class LinesLogsCronJob implements CommandInterface {
 	/**
 	 * Import a spool, claimed by renaming it to <spool>.import so rows written
 	 * meanwhile start a fresh spool. A claim left by a run that died mid-import
-	 * goes first, and the batches that run had inserted are inserted again
-	 * (at-least-once). Rows whose INSERT fails are dropped.
+	 * goes first. A failed batch and what follows it stay for the next run.
 	 *
 	 * @param string $rLog Spool path.
 	 * @return int Rows inserted.
@@ -68,6 +67,10 @@ class LinesLogsCronJob implements CommandInterface {
 
 		if (file_exists($rClaimed)) {
 			$rCount += $this->parseLog($rClaimed);
+			clearstatcache(true, $rClaimed);
+			if (@stat($rClaimed) !== false) {
+				return $rCount;
+			}
 		}
 		if (file_exists($rLog) && rename($rLog, $rClaimed)) {
 			$rCount += $this->parseLog($rClaimed);
@@ -79,7 +82,7 @@ class LinesLogsCronJob implements CommandInterface {
 	/** Insert every row of a claimed spool, up to IMPORT_BATCH rows or IMPORT_BYTES per INSERT, then delete it. */
 	private function parseLog(string $rLog): int {
 		$rRows = [];
-		$rCount = $rBytes = 0;
+		$rCount = $rBytes = $rBatchAt = 0;
 
 		$rFP = fopen($rLog, 'r');
 		if ($rFP === false) {
@@ -97,19 +100,46 @@ class LinesLogsCronJob implements CommandInterface {
 			$rRows[] = $rLine;
 			$rBytes += strlen($rRaw);
 			if (count($rRows) >= self::IMPORT_BATCH || $rBytes >= self::IMPORT_BYTES) {
-				$rCount += $this->insertBatch($rRows);
+				$rWritten = $this->insertBatch($rRows);
+				if ($rWritten === 0) {
+					$this->keepFrom($rFP, $rLog, $rBatchAt);
+					return $rCount;
+				}
+				$rCount += $rWritten;
 				$rRows = [];
 				$rBytes = 0;
+				$rBatchAt = (int) ftell($rFP);
 			}
 		}
-		fclose($rFP);
 
 		if ($rRows !== []) {
-			$rCount += $this->insertBatch($rRows);
+			$rWritten = $this->insertBatch($rRows);
+			if ($rWritten === 0) {
+				$this->keepFrom($rFP, $rLog, $rBatchAt);
+				return $rCount;
+			}
+			$rCount += $rWritten;
 		}
+		fclose($rFP);
 		unlink($rLog);
 
 		return $rCount;
+	}
+
+	/** Keep only the refused batch and following rows in a claimed spool. */
+	private function keepFrom($rFP, string $rLog, int $rFrom): void {
+		$rRest = $rLog . '.rest';
+		$rOut = @fopen($rRest, 'wb');
+		if ($rOut !== false) {
+			$rCopied = fseek($rFP, $rFrom) === 0 && stream_copy_to_stream($rFP, $rOut) !== false;
+			$rClosed = fclose($rOut);
+			if ($rCopied && $rClosed && @rename($rRest, $rLog)) {
+				fclose($rFP);
+				return;
+			}
+			@unlink($rRest);
+		}
+		fclose($rFP);
 	}
 
 	/** Insert one batch into `lines_logs`. */

@@ -44,6 +44,8 @@ boot() {
   sudo chown -R xc_vm:xc_vm /sys/class/net
   sudo chown -R xc_vm:xc_vm /home/xc_vm/content/streams
   sudo chown -R xc_vm:xc_vm /home/xc_vm/tmp
+  # Panel module uploads store their archives beside Modules/.
+  install -d -o xc_vm -g xc_vm -m 0755 "$SCRIPT/modules_archives" || return 1
   # The runtime bundle no longer ships FFmpeg. MAIN's bin/ is root-owned,
   # so prepare the downloader's directory before it runs as xc_vm.
   install -d -o xc_vm -g xc_vm -m 0755 "$SCRIPT/bin/ffmpeg_bin" || return 1

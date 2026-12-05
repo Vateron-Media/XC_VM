@@ -109,7 +109,9 @@ final class LivenessService {
 		$rHeard = HeartbeatService::flush();
 		$rReady = ClusterMeta::readyAtMs();
 		$rHeard = self::busHeard($rHeard, $rNow);
-		self::db()->query("SELECT `server_id`, `last_seen_at`, `token_exp` FROM `cluster_nodes` WHERE `state` = 'active' AND `mode` >= 1 AND (`flows` & ?) <> 0;", NodeRegistry::FLOW_TELEMETRY);
+		if (!self::db()->query("SELECT `server_id`, `last_seen_at`, `token_exp` FROM `cluster_nodes` WHERE `state` = 'active' AND `mode` >= 1 AND (`flows` & ?) <> 0;", NodeRegistry::FLOW_TELEMETRY)) {
+			return []; // keep the last published health when the database cannot answer
+		}
 		$rRows = self::db()->get_rows();
 		$rPrev = ClusterHealth::read();
 		$rJudged = [];

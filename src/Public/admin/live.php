@@ -93,11 +93,11 @@ if ($rChannelInfo !== null) {
 	}
 
 	if (file_exists(STREAMS_PATH . $rStreamID . '_.pid')) {
-		$rChannelInfo['pid'] = intval(file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
+		$rChannelInfo['pid'] = intval(@file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
 	}
 
 	if (file_exists(STREAMS_PATH . $rStreamID . '_.monitor')) {
-		$rChannelInfo['monitor_pid'] = intval(file_get_contents(STREAMS_PATH . $rStreamID . '_.monitor'));
+		$rChannelInfo['monitor_pid'] = intval(@file_get_contents(STREAMS_PATH . $rStreamID . '_.monitor'));
 	}
 
 	if ((SettingsManager::get('on_demand_instant_off') && $rChannelInfo['on_demand'] == 1)) {
@@ -178,7 +178,7 @@ if ($rChannelInfo !== null) {
 	}
 
 	if (!$rChannelInfo['pid']) {
-		$rChannelInfo['pid'] = intval(file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
+		$rChannelInfo['pid'] = intval(@file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
 	}
 
 	switch ($rExtension) {
@@ -277,7 +277,7 @@ if ($rChannelInfo !== null) {
 				}
 
 				if ((empty($rChannelInfo['pid']) && file_exists(STREAMS_PATH . $rStreamID . '_.pid'))) {
-					$rChannelInfo['pid'] = intval(file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
+					$rChannelInfo['pid'] = intval(@file_get_contents(STREAMS_PATH . $rStreamID . '_.pid'));
 				}
 
 				$rFP = fopen(STREAMS_PATH . $rSegmentFile, 'r');
@@ -354,7 +354,7 @@ function shutdown() {
 		$db->close_mysql();
 	}
 
-	if ((SettingsManager::get('on_demand_instant_off') && $rChannelInfo['on_demand'] == 1)) {
+	if (SettingsManager::get('on_demand_instant_off') && !empty($rChannelInfo['on_demand']) && isset($rStreamID, $rPID)) {
 		ConnectionTracker::removeFromQueue($rStreamID, $rPID);
 	}
 }

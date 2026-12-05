@@ -74,7 +74,7 @@ class Movie {
 	 * 	@return array
 	 */
 	public function getTrailers() {
-		return $this->_data['trailers'];
+		return $this->_data['trailers'] ?? [];
 	}
 	/**
 	 * 	Get the Movie's trailer

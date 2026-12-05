@@ -292,12 +292,12 @@ class SessionManager {
 	 * @param array $rSettings Settings row (ip_logout, ip_subnet_match).
 	 */
 	private static function adminIpAllowed(array $rSettings): bool {
-		if (!$rSettings['ip_logout']) {
+		if (!($rSettings['ip_logout'] ?? 1)) {
 			return true;
 		}
 
 		$rIP = NetworkUtils::getUserIP();
-		if ($rSettings['ip_subnet_match']) {
+		if ($rSettings['ip_subnet_match'] ?? 0) {
 			return NetworkUtils::ipMatches(true, (string) $_SESSION['ip'], (string) $rIP);
 		}
 

@@ -190,12 +190,12 @@ class LegacyInitializer {
 			date_default_timezone_set($GLOBALS["rSettings"]["default_timezone"]);
 		}
 
-		if ($GLOBALS["rSettings"]["on_demand_wait_time"] == 0) {
+		if (($GLOBALS["rSettings"]["on_demand_wait_time"] ?? 0) == 0) {
 			$GLOBALS["rSettings"]["on_demand_wait_time"] = 15;
 		}
 
 		FfmpegPaths::resolve(
-			$GLOBALS["rSettings"]["ffmpeg_cpu"],
+			(string) ($GLOBALS["rSettings"]["ffmpeg_cpu"] ?? ''),
 			$GLOBALS["rSettings"]["ffmpeg_gpu"] ?? null,
 		);
 

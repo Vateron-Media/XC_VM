@@ -10,6 +10,15 @@ use XcVm\Cli\CronJobs\TmpCronJob;
  * minutes), and the updater's archive, which post-update reads again.
  */
 final class TmpSweepKeepsStateTest extends TestCase {
+	public function testPlaylistSweepOnlyOwnsPlaylistGeneratorFiles(): void {
+		$rHash = str_repeat('a', 64);
+		$this->assertTrue(TmpCronJob::playlistCacheFile($rHash));
+		$this->assertTrue(TmpCronJob::playlistCacheFile('.' . $rHash . '.1234.tmp'));
+		foreach (['.vod-download-abc123', '.film.mp4.vod-receipt.json', 'film.mp4', 'playlist.m3u'] as $rName) {
+			$this->assertFalse(TmpCronJob::playlistCacheFile($rName), $rName);
+		}
+	}
+
 	public function testEveryStampOfTheRootCronOutlivesItsPeriod(): void {
 		$rSource = (string) file_get_contents(MAIN_HOME . 'Cli/CronJobs/RootSignalsCronJob.php');
 		// A stamp, and the longest period the lines right after it compare its age with.

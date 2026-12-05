@@ -64,7 +64,10 @@ class ProvidersCronJob implements CommandInterface {
 
 		$rSyncTitle = [];
 		foreach ($db->get_rows() as $rRow) {
-			list($rSyncID, $rSyncStream) = array_map('intval', explode('_', $rRow['title_sync']));
+			if (!preg_match('/^([1-9][0-9]*)_([1-9][0-9]*)\z/', (string) $rRow['title_sync'], $rMatch)) {
+				continue;
+			}
+			[$rSyncID, $rSyncStream] = [(int) $rMatch[1], (int) $rMatch[2]];
 			if (!isset($rSyncTitle[$rSyncID])) {
 				$rSyncTitle[$rSyncID] = [];
 			}

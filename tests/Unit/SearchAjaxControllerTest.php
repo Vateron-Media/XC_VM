@@ -77,7 +77,7 @@ final class SearchAjaxControllerTest extends TestCase {
 		return $extra + [
 			'table' => 'streams', 'id' => 512, 'type' => $rType, 'stream_display_name' => 'CNN HD',
 			'category_id' => '[3]', 'movie_properties' => '{"movie_image":"poster.jpg","rating":"7"}', 'stream_icon' => 'cnn.png',
-			'direct_source' => 0, 'on_demand' => 0, 'year' => 2021, 'stream_source' => '[]',
+			'direct_source' => 0, 'year' => 2021, 'stream_source' => '[]',
 		];
 	}
 
@@ -143,6 +143,15 @@ final class SearchAjaxControllerTest extends TestCase {
 		$this->assertSame(['navigate', 'api', 'api', 'api', 'fingerprint'], array_column($d['actions'], 'kind'));
 		$this->assertSame(['stream'], array_values(array_unique(array_column(array_filter($d['actions'], fn($a) => $a['kind'] === 'api'), 'entity'))));
 		$this->assertSame([512, 512, 512], $this->apiIds($d['actions']));
+	}
+
+	public function testOnDemandActionUsesServerAssignment(): void {
+		$rItem = $this->streamRow(1);
+		$rPage = $this->call('streamPage', 1);
+		$rStopped = $this->call('streamActions', $rItem, 0, $rPage, 0, null);
+		$rOnDemand = $this->call('streamActions', $rItem, 4, $rPage, 0, ['on_demand' => 1]);
+		$this->assertSame('start', $rStopped[1]['sub']);
+		$this->assertSame('stop', $rOnDemand[1]['sub']);
 	}
 
 	public function testCreatedChannelApiEntityIsAnItemEntityNotThePageName(): void {

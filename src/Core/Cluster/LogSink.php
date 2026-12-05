@@ -15,7 +15,9 @@ use XcVm\Infrastructure\Database\DatabaseFactory;
  * batch, which is what the callers used to build by hand. On a node whose
  * LOGS flow is on, they become `log.<type>` events for the agent instead
  * ({@see EventSpool}), redacted first ({@see Redactor}); MAIN's ingest writes
- * them with insert(). The SQL backend does not redact, as before.
+ * them with insert(). A mode-2 node never falls back to SQL when the agent
+ * refuses an event; the caller gets false and can keep its local source.
+ * The SQL backend does not redact, as before.
  *
  * Root's system log lines (`mysql_syslog`) come through syslog(), which
  * leaves the legacy row to its caller.
@@ -76,6 +78,10 @@ final class LogSink {
 		if (NodeFlows::on(NodeFlows::LOGS) && self::spool($rType, array_values($rRows))) {
 			return true;
 		}
+		if (NodeRole::refusesConnects()) {
+			self::dropped($rType, count($rRows) . ' rows could not reach the agent');
+			return false;
+		}
 		return self::insert($rType, $rRows, $rDb);
 	}
 
@@ -116,7 +122,7 @@ final class LogSink {
 	 * error_log (a cron's stderr) only when root cannot switch.
 	 */
 	private static function dropped(string $rType, string $rError): void {
-		$rLine = 'Not in MAIN\'s system log (mode 2, and the agent took no event): ' . $rType . ': ' . Redactor::redact($rError);
+		$rLine = 'Not delivered to MAIN (mode 2, and the agent took no event): ' . $rType . ': ' . Redactor::redact($rError);
 		$rKept = SettingsAudit::asAgentUser(static function () use ($rLine): bool {
 			FileLogger::log('syslog', $rLine);
 			return true;
@@ -141,7 +147,8 @@ final class LogSink {
 			$rParams = [];
 			foreach ($rChunk as $rRow) {
 				foreach ($rColumns as $rColumn) {
-					$rParams[] = $rRow[$rColumn] ?? null;
+					$rValue = $rRow[$rColumn] ?? null;
+					$rParams[] = $rType === 'activity' && $rColumn === 'hmac_id' && $rValue === '' ? null : $rValue;
 				}
 			}
 			$rSql = 'INSERT ' . ($rIgnore ? 'IGNORE ' : '') . 'INTO `' . $rTable . '` (`' . implode('`,`', $rColumns) . '`) VALUES ' . implode(',', array_fill(0, count($rChunk), $rTuple)) . ';';

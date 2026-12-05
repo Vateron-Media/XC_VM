@@ -145,6 +145,11 @@ class WatchdogCommand implements CommandInterface {
 				sleep(2);
 			}
 			$rStat = file('/proc/stat');
+			if (!is_array($rPrevStat) || !isset($rPrevStat[0]) || !is_array($rStat) || !isset($rStat[0])) {
+				$rPrevStat = null;
+				sleep(2);
+				continue;
+			}
 			$rInfoA = explode(' ', preg_replace('!cpu +!', '', $rPrevStat[0]));
 			$rInfoB = explode(' ', preg_replace('!cpu +!', '', $rStat[0]));
 			$rPrevStat = $rStat;
@@ -176,8 +181,12 @@ class WatchdogCommand implements CommandInterface {
 			// ── Update servers table ─────────────────────────────
 			$rConnections = $rUsers = 0;
 			if (!SettingsManager::get('redis_handler')) {
-				$db->query('SELECT COUNT(*) AS `count` FROM `lines_live` WHERE `hls_end` = 0 AND `server_id` = ?;', SERVER_ID);
-				$rConnections = $db->get_row()['count'];
+				$rCountRow = $db->query('SELECT COUNT(*) AS `count` FROM `lines_live` WHERE `hls_end` = 0 AND `server_id` = ?;', SERVER_ID) ? $db->get_row() : null;
+				if (!isset($rCountRow['count'])) {
+					$this->waitForDatabase();
+					continue;
+				}
+				$rConnections = $rCountRow['count'];
 				$db->query('SELECT `activity_id` FROM `lines_live` WHERE `hls_end` = 0 AND `server_id` = ? GROUP BY `user_id`;', SERVER_ID);
 				$rUsers = $db->num_rows();
 				$rResult = $db->query('UPDATE `servers` SET `watchdog_data` = ?, `last_check_ago` = UNIX_TIMESTAMP(), `requests_per_second` = ?, `php_pids` = ?, `connections` = ?, `users` = ? WHERE `id` = ?;', json_encode($rStats, JSON_PARTIAL_OUTPUT_ON_ERROR), $rRequestsPerSecond, json_encode($rPHPPIDs), $rConnections, $rUsers, SERVER_ID);
@@ -193,6 +202,9 @@ class WatchdogCommand implements CommandInterface {
 						if ($rRedisAlive) {
 							try {
 								$rMulti = RedisManager::instance()->multi();
+								if (!$rMulti instanceof \Redis) {
+									throw new \RedisException('Redis capacity pipeline unavailable');
+								}
 								foreach (array_keys($rServers) as $rServerID) {
 									if ($rServers[$rServerID]['server_online']) {
 										$rMulti->zCard('SERVER#' . $rServerID);
@@ -200,6 +212,9 @@ class WatchdogCommand implements CommandInterface {
 									}
 								}
 								$rResults = $rMulti->exec();
+								if (!is_array($rResults)) {
+									throw new \RedisException('Redis capacity pipeline failed');
+								}
 								$rTotalUsers = [];
 								$i = 0;
 								foreach (array_keys($rServers) as $rServerID) {

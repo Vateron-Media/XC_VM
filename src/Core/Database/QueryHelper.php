@@ -73,6 +73,14 @@ class QueryHelper {
 	public static function verifyPostColumns(array $rColumns, array $rData = [], bool $rOnlyExisting = false): array {
 		$rReturn = [];
 		foreach ($rColumns as $rRow) {
+			// An omitted timestamp with a SQL expression default belongs to MySQL,
+			// not to the bound values of the INSERT.
+			if (!array_key_exists($rRow['column_name'], $rData)
+				&& in_array($rRow['data_type'], ['timestamp', 'datetime'], true)
+				&& preg_match('/^current_timestamp(?:\(\d*\))?$/i', (string) $rRow['column_default'])
+			) {
+				continue;
+			}
 			if ($rRow['column_default'] != 'NULL') {
 				// strip surrounding quotes returned by some information_schema implementations
 				if (is_string($rRow['column_default']) && preg_match("/^'.*'$/", $rRow['column_default'])) {

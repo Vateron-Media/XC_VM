@@ -1647,8 +1647,9 @@ paths:
       summary: Legacy XC timeshift.php (302 to /stream/auth?type=timeshift)
       description: |
         nginx returns `302 /stream/auth?type=timeshift&$args`
-        (src/bin/nginx/conf/nginx.conf:155-157). Pass `start` and `duration` (in minutes) as for
-        `Stream_TimeshiftByCredentials` (src/Public/stream/auth.php:706-776).
+        (src/bin/nginx/conf/nginx.conf:165-167). Pass `start` and `duration` (in minutes) as for
+        `Stream_TimeshiftByCredentials` (src/Public/stream/auth.php). If `extension` is
+        omitted, auth.php uses the suffix of `stream` or defaults to `ts`.
       parameters:
         - $ref: '#/components/parameters/Username'
         - $ref: '#/components/parameters/Password'
@@ -1707,8 +1708,9 @@ paths:
 
         With `type` = `movie`, `series` or `subtitle` and no `extension`, `stream` may be
         `{id}.{ext}` or `{id}/segment_{n}.(ts|m4s)` (:134-144). Without any extension,
-        live and timeshift default to ts and movie and series to mp4, but NOTHING is output:
-        a blank HTTP 200 (:834-848, a quirk).
+        timeshift uses the suffix of `stream` or defaults to ts and enters the archive flow.
+        Live without an extension and movie/series without a filename suffix still return a
+        blank HTTP 200 (:834-848, a quirk).
         The type-specific flows, redirects and errors are documented on the public path forms.
       parameters:
         - name: type

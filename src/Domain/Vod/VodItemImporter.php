@@ -611,7 +611,7 @@ class VodItemImporter {
 			if (count($rDirectors) >= $rLimit) {
 				break;
 			}
-			if (($rMember['department'] == 'Directing' || $rMember['known_for_department'] == 'Directing') && !in_array($rMember['name'], $rDirectors)) {
+			if ((($rMember['department'] ?? null) === 'Directing' || ($rMember['known_for_department'] ?? null) === 'Directing') && !empty($rMember['name']) && !in_array($rMember['name'], $rDirectors, true)) {
 				$rDirectors[] = $rMember['name'];
 			}
 		}
@@ -1001,14 +1001,15 @@ class VodItemImporter {
 		$rMovie = $rTMDB->getMovie($rMatch->get('id'));
 		$rMovieData = json_decode($rMovie->getJSON(), true);
 		$rMovieData['trailer'] = $rMovie->getTrailer();
-		$rThumb = 'https://image.tmdb.org/t/p/w600_and_h900_bestv2' . $rMovieData['poster_path'];
-		$rBG = 'https://image.tmdb.org/t/p/w1280' . $rMovieData['backdrop_path'];
+		$rThumb = !empty($rMovieData['poster_path']) ? 'https://image.tmdb.org/t/p/w600_and_h900_bestv2' . $rMovieData['poster_path'] : '';
+		$rBG = !empty($rMovieData['backdrop_path']) ? 'https://image.tmdb.org/t/p/w1280' . $rMovieData['backdrop_path'] : '';
 		if ($rSettings['download_images']) {
-			$rThumb = ImageUtils::downloadImage($rThumb);
-			$rBG = ImageUtils::downloadImage($rBG);
+			$rThumb = $rThumb !== '' ? ImageUtils::downloadImage($rThumb) : '';
+			$rBG = $rBG !== '' ? ImageUtils::downloadImage($rBG) : '';
 		}
-		$rCast = self::extractTopCast($rMovieData['credits']);
-		$rDirectors = self::extractTopDirectors($rMovieData['credits']);
+		$rCredits = is_array($rMovieData['credits'] ?? null) ? $rMovieData['credits'] : [];
+		$rCast = self::extractTopCast($rCredits);
+		$rDirectors = self::extractTopDirectors($rCredits);
 		$rCountry = '';
 		if (isset($rMovieData['production_countries'][0]['name'])) {
 			$rCountry = $rMovieData['production_countries'][0]['name'];
@@ -1020,7 +1021,7 @@ class VodItemImporter {
 			$rImportArray['year'] = intval(substr($rMovieData['release_date'], 0, 4));
 		}
 		$rImportArray['tmdb_id'] = ($rMovieData['id'] ?: null);
-		$rImportArray['movie_properties'] = ['kinopoisk_url' => 'https://www.themoviedb.org/movie/' . $rMovieData['id'], 'tmdb_id' => $rMovieData['id'], 'name' => $rMovieData['title'], 'o_name' => $rMovieData['original_title'], 'cover_big' => $rThumb, 'movie_image' => $rThumb, 'release_date' => $rMovieData['release_date'], 'episode_run_time' => $rMovieData['runtime'], 'youtube_trailer' => $rMovieData['trailer'], 'director' => implode(', ', $rDirectors), 'actors' => implode(', ', $rCast), 'cast' => implode(', ', $rCast), 'description' => $rMovieData['overview'], 'plot' => $rMovieData['overview'], 'age' => '', 'mpaa_rating' => '', 'rating_count_kinopoisk' => 0, 'country' => $rCountry, 'genre' => implode(', ', $rGenres), 'backdrop_path' => [$rBG], 'duration_secs' => $rSeconds, 'duration' => sprintf('%02d:%02d:%02d', $rSeconds / 3600, ($rSeconds / 60) % 60, $rSeconds % 60), 'video' => [], 'audio' => [], 'bitrate' => 0, 'rating' => $rMovieData['vote_average']];
+		$rImportArray['movie_properties'] = ['kinopoisk_url' => 'https://www.themoviedb.org/movie/' . $rMovieData['id'], 'tmdb_id' => $rMovieData['id'], 'name' => $rMovieData['title'], 'o_name' => $rMovieData['original_title'], 'cover_big' => $rThumb, 'movie_image' => $rThumb, 'release_date' => $rMovieData['release_date'], 'episode_run_time' => $rMovieData['runtime'], 'youtube_trailer' => $rMovieData['trailer'], 'director' => implode(', ', $rDirectors), 'actors' => implode(', ', $rCast), 'cast' => implode(', ', $rCast), 'description' => $rMovieData['overview'], 'plot' => $rMovieData['overview'], 'age' => '', 'mpaa_rating' => '', 'rating_count_kinopoisk' => 0, 'country' => $rCountry, 'genre' => implode(', ', $rGenres), 'backdrop_path' => $rBG !== '' ? [$rBG] : [], 'duration_secs' => $rSeconds, 'duration' => sprintf('%02d:%02d:%02d', $rSeconds / 3600, ($rSeconds / 60) % 60, $rSeconds % 60), 'video' => [], 'audio' => [], 'bitrate' => 0, 'rating' => $rMovieData['vote_average']];
 		$rImportArray['rating'] = ($rImportArray['movie_properties']['rating'] ?: 0);
 		self::applyCommonStreamSettings($rImportArray, $rThreadData);
 		$rImportArray['tmdb_language'] = $rLanguage;
@@ -1115,9 +1116,10 @@ class VodItemImporter {
 					$rSeriesArray['cover'] = ImageUtils::downloadImage($rSeriesArray['cover'], 2);
 					$rSeriesArray['backdrop_path'] = [ImageUtils::downloadImage($rSeriesArray['backdrop_path'][0])];
 				}
-				$rCast = self::extractTopCast($rShowData['credits']);
+				$rCredits = is_array($rShowData['credits'] ?? null) ? $rShowData['credits'] : [];
+				$rCast = self::extractTopCast($rCredits);
 				$rSeriesArray['cast'] = implode(', ', $rCast);
-				$rDirectors = self::extractTopDirectors($rShowData['credits']);
+				$rDirectors = self::extractTopDirectors($rCredits);
 				$rSeriesArray['director'] = implode(', ', $rDirectors);
 				$rGenres = self::extractTopGenreNames($rShowData['genres'], $rThreadData['max_genres']);
 				if ($rShowData['first_air_date']) {

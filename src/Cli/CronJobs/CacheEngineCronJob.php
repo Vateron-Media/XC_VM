@@ -47,6 +47,9 @@ class CacheEngineCronJob implements CommandInterface {
 		if (!$this->assertRunAsXcVm()) {
 			return 1;
 		}
+		if (!self::ensureDirectories([CACHE_TMP_PATH, STREAMS_TMP_PATH, LINES_TMP_PATH, SERIES_TMP_PATH])) {
+			return 1;
+		}
 
 		register_shutdown_function([$this, 'shutdown']);
 
@@ -87,6 +90,16 @@ class CacheEngineCronJob implements CommandInterface {
 		$this->loadCron($rType, $rGroupStart, $rGroupMax);
 
 		return 0;
+	}
+
+	private static function ensureDirectories(array $rPaths): bool {
+		foreach ($rPaths as $rPath) {
+			if (!is_dir($rPath) && !@mkdir($rPath, 0755, true) && !is_dir($rPath)) {
+				trigger_error('Cache directory is unavailable: ' . $rPath, E_USER_WARNING);
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private function getChangedStreams(): array {
@@ -674,7 +687,7 @@ class CacheEngineCronJob implements CommandInterface {
 					$db->query('SELECT DISTINCT(`category_id`) AS `category_id` FROM `streams` WHERE `id` IN (' . implode(',', array_map('intval', $rReturn['stream_ids'])) . ');');
 					foreach ($db->get_rows() as $rRow) {
 						if ($rRow['category_id']) {
-							$rCategories = array_merge($rCategories, json_decode($rRow['category_id'], true));
+							$rCategories = array_merge($rCategories, $rList($rRow['category_id']));
 						}
 					}
 				}
@@ -682,7 +695,7 @@ class CacheEngineCronJob implements CommandInterface {
 					$db->query('SELECT DISTINCT(`category_id`) AS `category_id` FROM `streams_series` WHERE `id` IN (' . implode(',', array_map('intval', $rReturn['series_ids'])) . ');');
 					foreach ($db->get_rows() as $rRow) {
 						if ($rRow['category_id']) {
-							$rCategories = array_merge($rCategories, json_decode($rRow['category_id'], true));
+							$rCategories = array_merge($rCategories, $rList($rRow['category_id']));
 						}
 					}
 				}

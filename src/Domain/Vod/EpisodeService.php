@@ -3,6 +3,7 @@
 namespace XcVm\Domain\Vod;
 
 use XcVm\Core\Auth\Authorization;
+use XcVm\Core\Cluster\NodeRpc;
 use XcVm\Core\Database\QueryHelper;
 use XcVm\Core\Events\EventDispatcher;
 use XcVm\Core\Events\Stream\StreamsChangedEvent;
@@ -12,6 +13,7 @@ use XcVm\Core\Util\ImageUtils;
 use XcVm\Domain\Stream\StreamProcess;
 use XcVm\Domain\Stream\StreamRepository;
 use XcVm\Infrastructure\Database\DatabaseAware;
+use XcVm\Streaming\Codec\FFprobeRunner;
 
 /**
  * EpisodeService — episode service
@@ -176,6 +178,12 @@ class EpisodeService {
 
 			$rSeconds = intval($rData['episode_run_time']) * 60;
 			$rImportArray['properties'] = ['release_date' => $rData['release_date'], 'plot' => $rData['plot'], 'duration_secs' => $rSeconds, 'duration' => sprintf('%02d:%02d:%02d', $rSeconds / 3600, ($rSeconds / 60) % 60, $rSeconds % 60), 'movie_image' => $rMovieImage, 'video' => [], 'audio' => [], 'bitrate' => 0, 'rating' => $rData['rating'], 'season' => $rData['season_num'], 'tmdb_id' => $rData['tmdb_id']];
+			if (preg_match('~^s:([1-9][0-9]*):(/.+)$~D', (string) $rImportArray['filename'], $rSourceMatch)) {
+				$rProbe = json_decode((string) NodeRpc::request((int) $rSourceMatch[1], ['action' => 'probe_file', 'path' => $rSourceMatch[2]], 45), true);
+				if (($rProbe['result'] ?? false) === true) {
+					$rImportArray['properties']['source_tracks'] = FFprobeRunner::listTracks($rProbe);
+				}
+			}
 
 			if (empty($rImportArray['properties']['movie_image'])) {
 				unset($rImportArray['properties']['movie_image']);

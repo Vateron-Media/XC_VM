@@ -367,7 +367,7 @@ class PlaylistGenerator {
 								$rConfig = str_replace('xc_vm-id="{XC_VM_ID}" ', '', $rConfig);
 							}
 							if (0 < $rChannel['tv_archive_server_id'] && 0 < $rChannel['tv_archive_duration']) {
-								$rConfig = str_replace('#EXTINF:-1 ', '#EXTINF:-1 timeshift="' . intval($rChannel['tv_archive_duration']) . '" ', $rConfig);
+								$rConfig = str_replace('#EXTINF:-1 ', '#EXTINF:-1 timeshift="' . intval($rChannel['tv_archive_duration']) . '" catchup="shift" catchup-days="' . intval($rChannel['tv_archive_duration']) . '" ', $rConfig);
 							}
 						}
 

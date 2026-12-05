@@ -13,6 +13,7 @@ use XcVm\Infrastructure\Database\DatabaseFactory;
 class LoginScriptedDb extends DatabaseHandler {
 	public array $user;
 	public array $group;
+	public bool $failAccessCodeCount = false;
 	private array $rows = [];
 
 	public function __construct() {
@@ -26,6 +27,9 @@ class LoginScriptedDb extends DatabaseHandler {
 		} elseif (str_contains($query, 'FROM `access_codes` WHERE `code` = ?')) {
 			$this->rows = [['id' => 1, 'code' => 'panel', 'groups' => json_encode([$this->user['member_group_id']])]];
 		} elseif (str_contains($query, 'COUNT(*) AS `count` FROM `access_codes`')) {
+			if ($this->failAccessCodeCount) {
+				return false;
+			}
 			$this->rows = [['count' => 1]];
 		} elseif (str_contains($query, 'FROM `users_groups` WHERE `group_id` = ?')) {
 			$this->rows = [$this->group];
@@ -114,6 +118,14 @@ class LoginSessionFixationTest extends TestCase {
 		$rRes = Authenticator::login(['username' => 'boss', 'password' => 'wrong'], true);
 
 		$this->assertSame(STATUS_FAILURE, $rRes['status']);
+		$this->assertArrayNotHasKey('hash', $_SESSION);
+	}
+
+	public function testFailedAccessCodeQueryDoesNotSignIn(): void {
+		$this->db->group = ['group_id' => 1, 'is_admin' => 1, 'is_reseller' => 0, 'subresellers' => ''];
+		$this->db->failAccessCodeCount = true;
+
+		$this->assertSame(STATUS_FAILURE, Authenticator::login(['username' => 'boss', 'password' => 's3cret'], true)['status']);
 		$this->assertArrayNotHasKey('hash', $_SESSION);
 	}
 }

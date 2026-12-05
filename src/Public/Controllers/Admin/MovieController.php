@@ -42,9 +42,9 @@ class MovieController extends BaseAdminController {
 			['id' => 'offline', 'parent' => '#', 'text' => "<span class='badge bg-secondary'>" . htmlspecialchars(Translator::get('available'), ENT_QUOTES) . '</span>', 'icon' => 'icon-base ti tabler-list', 'state' => ['opened' => true]],
 		];
 		$rServerNode = static function (array $rServer, string $rParent): array {
+			$rName = htmlspecialchars((string) ($rServer['server_name'] ?? ''), ENT_QUOTES);
 			$rOnline = !empty($rServer['server_online']);
 			$rStatus = htmlspecialchars(Translator::get($rOnline ? 'online' : 'offline'), ENT_QUOTES);
-			$rName = htmlspecialchars((string) ($rServer['server_name'] ?? ''), ENT_QUOTES);
 
 			return ['id' => $rServer['id'], 'parent' => $rParent, 'text' => $rName . " <span class='badge bg-label-" . ($rOnline ? 'success' : 'danger') . "'>" . $rStatus . '</span>', 'icon' => 'icon-base ti ' . ($rOnline ? 'tabler-server' : 'tabler-server-off'), 'state' => ['opened' => true]];
 		};

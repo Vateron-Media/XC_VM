@@ -39,4 +39,14 @@ final class QueryHelperTest extends TestCase {
 		$result = QueryHelper::prepareArray(array('na me!' => 'v'));
 		$this->assertSame('`name`', $result['columns']);
 	}
+
+	public function testGeneratedTimestampDefaultIsAppliedByDatabase(): void {
+		$rColumns = [
+			['column_name' => 'name', 'column_default' => null, 'is_nullable' => 'NO', 'data_type' => 'varchar'],
+			['column_name' => 'updated', 'column_default' => 'current_timestamp()', 'is_nullable' => 'YES', 'data_type' => 'timestamp'],
+			['column_name' => 'enabled', 'column_default' => '1', 'is_nullable' => 'NO', 'data_type' => 'tinyint'],
+		];
+		$this->assertSame(['name' => 'BBC One', 'enabled' => '1'], QueryHelper::verifyPostColumns($rColumns, ['name' => 'BBC One']));
+		$this->assertSame(['name' => 'BBC One', 'updated' => '2026-12-05 12:00:00', 'enabled' => '1'], QueryHelper::verifyPostColumns($rColumns, ['name' => 'BBC One', 'updated' => '2026-12-05 12:00:00']));
+	}
 }

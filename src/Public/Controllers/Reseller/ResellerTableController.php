@@ -41,6 +41,14 @@ use XcVm\Infrastructure\Redis\RedisManager;
 class ResellerTableController extends BaseResellerController {
 	use DatabaseAware;
 
+	private static function reportScope(array $rUserInfo, array $rPermissions): array {
+		// Key requests reload the user without the session's report list.
+		return array_values(array_unique(array_map('intval', array_merge(
+			[(int) $rUserInfo['id']],
+			(array) ($rUserInfo['reports'] ?? $rPermissions['all_reports'] ?? [])
+		))));
+	}
+
 	public function index() {
 		session_write_close();
 
@@ -93,10 +101,7 @@ class ResellerTableController extends BaseResellerController {
 			exit();
 		}
 
-		if (!isset($rUserInfo['reports'])) {
-			echo json_encode($rReturn);
-			exit();
-		}
+		$rUserInfo['reports'] = self::reportScope($rUserInfo, $rPermissions);
 
 		$rType = RequestManager::get('id');
 		$rStart = intval(RequestManager::get('start'));
@@ -701,10 +706,11 @@ class ResellerTableController extends BaseResellerController {
 							// view renders the icon, category, connections badge and the
 							// (kill-only) action dropdown client-side.
 							$rCategoryIDs = json_decode($rRow['category_id'], true);
+							$rCategoryIDs = is_array($rCategoryIDs) ? $rCategoryIDs : [];
 							if ((string) RequestManager::get('category') !== '') {
-								$rCategory = ($rCategories[intval(RequestManager::get('category'))]['category_name'] ?: 'No Category');
+								$rCategory = $rCategories[intval(RequestManager::get('category'))]['category_name'] ?? 'No Category';
 							} else {
-								$rCategory = ($rCategories[$rCategoryIDs[0]]['category_name'] ?: 'No Category');
+								$rCategory = $rCategories[$rCategoryIDs[0] ?? null]['category_name'] ?? 'No Category';
 							}
 							if (1 < count($rCategoryIDs)) {
 								$rCategory .= ' (+' . (count($rCategoryIDs) - 1) . ' others)';
@@ -815,10 +821,11 @@ class ResellerTableController extends BaseResellerController {
 							// view renders the icon, category, connections badge and the
 							// (kill-only) action dropdown client-side.
 							$rCategoryIDs = json_decode($rRow['category_id'], true);
+							$rCategoryIDs = is_array($rCategoryIDs) ? $rCategoryIDs : [];
 							if ((string) RequestManager::get('category') !== '') {
-								$rCategory = ($rCategories[intval(RequestManager::get('category'))]['category_name'] ?: 'No Category');
+								$rCategory = $rCategories[intval(RequestManager::get('category'))]['category_name'] ?? 'No Category';
 							} else {
-								$rCategory = ($rCategories[$rCategoryIDs[0]]['category_name'] ?: 'No Category');
+								$rCategory = $rCategories[$rCategoryIDs[0] ?? null]['category_name'] ?? 'No Category';
 							}
 							if (1 < count($rCategoryIDs)) {
 								$rCategory .= ' (+' . (count($rCategoryIDs) - 1) . ' others)';
@@ -927,10 +934,11 @@ class ResellerTableController extends BaseResellerController {
 							// view renders the cover, category, connections badge and the
 							// (kill-only) action dropdown client-side.
 							$rCategoryIDs = json_decode($rRow['category_id'], true);
+							$rCategoryIDs = is_array($rCategoryIDs) ? $rCategoryIDs : [];
 							if ((string) RequestManager::get('category') !== '') {
-								$rCategory = ($rCategories[intval(RequestManager::get('category'))]['category_name'] ?: 'No Category');
+								$rCategory = $rCategories[intval(RequestManager::get('category'))]['category_name'] ?? 'No Category';
 							} else {
-								$rCategory = ($rCategories[$rCategoryIDs[0]]['category_name'] ?: 'No Category');
+								$rCategory = $rCategories[$rCategoryIDs[0] ?? null]['category_name'] ?? 'No Category';
 							}
 							if (1 < count($rCategoryIDs)) {
 								$rCategory .= ' (+' . (count($rCategoryIDs) - 1) . ' others)';
@@ -1050,10 +1058,11 @@ class ResellerTableController extends BaseResellerController {
 							// category, connections badge and the (kill-only) action
 							// dropdown client-side.
 							$rCategoryIDs = json_decode($rRow['category_id'], true);
+							$rCategoryIDs = is_array($rCategoryIDs) ? $rCategoryIDs : [];
 							if ((string) RequestManager::get('category') !== '') {
-								$rCategory = ($rCategories[intval(RequestManager::get('category'))]['category_name'] ?: 'No Category');
+								$rCategory = $rCategories[intval(RequestManager::get('category'))]['category_name'] ?? 'No Category';
 							} else {
-								$rCategory = ($rCategories[$rCategoryIDs[0]]['category_name'] ?: 'No Category');
+								$rCategory = $rCategories[$rCategoryIDs[0] ?? null]['category_name'] ?? 'No Category';
 							}
 							if (1 < count($rCategoryIDs)) {
 								$rCategory .= ' (+' . (count($rCategoryIDs) - 1) . ' others)';
@@ -1590,7 +1599,7 @@ class ResellerTableController extends BaseResellerController {
 		}
 		$rWhere = $rWhereV = [];
 		$rWhere[] = '`users`.`owner_id` IN (' . implode(',', $rUserInfo['reports']) . ')';
-		if ((string) RequestManager::get('search')['value'] !== '') {
+		if ((string) (RequestManager::get('search')['value'] ?? '') !== '') {
 			array_push($rWhereV, ...array_fill(0, 9, '%' . RequestManager::get('search')['value'] . '%'));
 			$rWhere[] = '(`users`.`id` LIKE ? OR `users`.`username` LIKE ? OR `users`.`notes` LIKE ? OR `r`.`username` LIKE ? OR FROM_UNIXTIME(`users`.`date_registered`) LIKE ? OR FROM_UNIXTIME(`users`.`last_login`) LIKE ? OR `users`.`email` LIKE ? OR `users`.`ip` LIKE ? OR `users_groups`.`group_name` LIKE ?)';
 		}

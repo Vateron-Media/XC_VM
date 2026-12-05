@@ -98,7 +98,7 @@ $rStatuses = [
         var esc = function(value) {
             var element = document.createElement('div');
             element.textContent = value == null ? '' : String(value);
-            return element.innerHTML;
+            return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         };
         var table = jQuery('#vod-import-logs-table').DataTable({
             serverSide: true,

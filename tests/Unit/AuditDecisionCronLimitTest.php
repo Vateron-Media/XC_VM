@@ -175,12 +175,12 @@ final class AuditDecisionCronLimitTest extends TestCase {
 		$this->assertSame([], $this->logged());
 	}
 
-	public function testOnlyCronServersAndCronStreamsHaveTheTenMinuteLimit(): void {
+	public function testOnlySelectedCronsHaveLimits(): void {
 		foreach (glob(MAIN_HOME . 'Cli/CronJobs/*.php') as $rFile) {
 			$rSource = (string) file_get_contents($rFile);
-			$rLimited = in_array(basename($rFile), ['ServersCronJob.php', 'StreamsCronJob.php'], true);
-			if ($rLimited) {
-				$this->assertSame(1, preg_match('/\$this->initCron\(\'[^\']+\', 600\);/', $rSource), basename($rFile) . ' takes its lock with the ten-minute limit');
+			$rLimit = ['ServersCronJob.php' => 600, 'StreamsCronJob.php' => 600, 'TmdbCronJob.php' => 3600][basename($rFile)] ?? null;
+			if ($rLimit !== null) {
+				$this->assertSame(1, preg_match('/\$this->initCron\(\'[^\']+\', ' . $rLimit . '\);/', $rSource), basename($rFile) . ' takes its lock with the expected limit');
 			} else {
 				$this->assertSame(0, preg_match('/initCron\(\'[^\']+\', \d|acquireCronLock\([^)]*,/', $rSource), basename($rFile) . ' keeps its lock while it runs');
 			}

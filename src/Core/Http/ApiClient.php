@@ -179,6 +179,6 @@ class ApiClient {
 	 * @return array|null Decoded directory listing, or null on failure.
 	 */
 	public static function listDir(int $rServerID, string $rDirectory, ?array $rAllowed = null) {
-		return json_decode(NodeRpc::request($rServerID, ['action' => 'scandir', 'dir' => $rDirectory, 'allowed' => implode('|', $rAllowed)]), true);
+		return json_decode(NodeRpc::request($rServerID, ['action' => 'scandir', 'dir' => $rDirectory, 'allowed' => implode('|', $rAllowed ?? [])]), true);
 	}
 }

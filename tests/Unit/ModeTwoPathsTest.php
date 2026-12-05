@@ -734,6 +734,36 @@ final class ModeTwoPathsTest extends TestCase {
 		}
 	}
 
+	public function testCleanupKeepsTheDirectoryAndMarkerOfAnActiveArchiveWorker(): void {
+		$this->streams();
+		$this->node(['cleanup' => '1']);
+		$this->runtime([]);
+		mkdir($this->rHome . 'content/archive/90');
+		mkdir($this->rHome . 'content/archive/91');
+		file_put_contents($this->rHome . 'content/archive/90/minute.ts', 'recording');
+		$rWorker = proc_open([PHP_BINARY, '-r', 'cli_set_process_title("TVArchive[90]"); sleep(15);'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $rPipes);
+		$this->assertIsResource($rWorker);
+		try {
+			$rPid = proc_get_status($rWorker)['pid'];
+			file_put_contents($this->rHome . 'content/streams/90_.archive', (string) $rPid);
+			usleep(100000);
+			[, $rOut, $rResult] = $this->child(['cleanup']);
+			$this->assertIsArray($rResult, $rOut);
+			$this->assertArrayNotHasKey('error', $rResult, $rOut);
+			$this->assertFileExists($this->rHome . 'content/streams/90_.archive');
+			$this->assertFileExists($this->rHome . 'content/archive/90/minute.ts');
+			$this->assertDirectoryDoesNotExist($this->rHome . 'content/archive/91');
+		} finally {
+			proc_terminate($rWorker, 9);
+			foreach ($rPipes as $rPipe) {
+				if (is_resource($rPipe)) {
+					fclose($rPipe);
+				}
+			}
+			proc_close($rWorker);
+		}
+	}
+
 	/**
 	 * A section the agent's files do not hold whole (a record stored since
 	 * the apply that does not read): every check that prunes by its list is

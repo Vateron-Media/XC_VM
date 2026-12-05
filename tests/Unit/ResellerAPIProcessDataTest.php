@@ -2,6 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 use XcVm\Domain\User\ResellerAPI;
+use XcVm\Infrastructure\Database\DatabaseFactory;
 
 /**
  * ResellerAPI::processData() — the whitelist every reseller save goes through.
@@ -13,6 +14,17 @@ use XcVm\Domain\User\ResellerAPI;
  * this one, so only a line the reseller manages may be named).
  */
 final class ResellerAPIProcessDataTest extends TestCase {
+	public function testOmittedMagMetadataKeepsStoredValues(): void {
+		$source = (string) file_get_contents(MAIN_HOME . 'Domain/User/ResellerAPI.php');
+		$start = strpos($source, "foreach (['parent_password', 'sn', 'stb_type'");
+		$end = strpos($source, "\n\t\t\t\$rUserArray['reseller_notes']", $start);
+		$this->assertNotFalse($start);
+		$this->assertNotFalse($end);
+		$rArray = ['sn' => 'saved', 'ver' => 'old'];
+		$rData = ['ver' => 'new'];
+		eval(substr($source, $start, $end - $start));
+		$this->assertSame(['sn' => 'saved', 'ver' => 'new'], $rArray);
+	}
 
 	protected function tearDown(): void {
 		unset($GLOBALS['rUserInfo'], $GLOBALS['rPermissions']);
@@ -73,5 +85,24 @@ final class ResellerAPIProcessDataTest extends TestCase {
 
 	public function testResellerCannotChangeItsOwnBouquetAllowance(): void {
 		$this->assertSame([], ResellerAPI::processData('user', ['allowed_bouquets' => [1, 2], 'bouquet_limit_enabled' => '0', 'can_set_forced_country' => '1']));
+	}
+
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function testProfileSaveKeepsApiKeyWhenFieldIsOmitted(): void {
+		if (!defined('STATUS_SUCCESS')) {
+			define('STATUS_SUCCESS', 1);
+		}
+		$db = new TestDb();
+		$db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, password VARCHAR(255), email VARCHAR(255), reseller_dns VARCHAR(255), theme INT, hue VARCHAR(32), timezone VARCHAR(64), api_key VARCHAR(32), lang VARCHAR(8));');
+		$db->query('INSERT INTO users (id, api_key) VALUES (7, ?);', str_repeat('a', 32));
+		DatabaseFactory::set($db);
+		ResellerAPI::$rUserInfo = ['id' => 7, 'password' => 'existing-hash', 'api_key' => str_repeat('a', 32)];
+		ResellerAPI::$rPermissions = ['minimum_password_length' => 8];
+		$GLOBALS['allowedLangs'] = ['en'];
+
+		$result = ResellerAPI::editResellerProfile(['email' => '', 'password' => '', 'reseller_dns' => '', 'theme' => 0, 'hue' => '', 'timezone' => 'UTC', 'lang' => 'en']);
+		$db->query('SELECT api_key FROM users WHERE id = 7;');
+		$this->assertSame(STATUS_SUCCESS, $result['status']);
+		$this->assertSame(str_repeat('a', 32), $db->get_row()['api_key']);
 	}
 }

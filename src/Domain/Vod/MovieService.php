@@ -3,6 +3,7 @@
 namespace XcVm\Domain\Vod;
 
 use XcVm\Core\Auth\Authorization;
+use XcVm\Core\Cluster\NodeRpc;
 use XcVm\Core\Cluster\SignalDispatcher;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Database\QueryHelper;
@@ -18,6 +19,7 @@ use XcVm\Domain\Stream\CategoryService;
 use XcVm\Domain\Stream\StreamProcess;
 use XcVm\Domain\Stream\StreamRepository;
 use XcVm\Infrastructure\Database\DatabaseAware;
+use XcVm\Streaming\Codec\FFprobeRunner;
 
 /**
  * MovieService — movie service
@@ -290,6 +292,12 @@ class MovieService {
 								if (!$rImportArray['target_container']) {
 									$rImportArray['target_container'] = 'mp4';
 								}
+							}
+						}
+						if (preg_match('~^s:([1-9][0-9]*):(/.+)$~D', (string) $rData['stream_source'], $rSourceMatch)) {
+							$rProbe = json_decode((string) NodeRpc::request((int) $rSourceMatch[1], ['action' => 'probe_file', 'path' => $rSourceMatch[2]], 45), true);
+							if (($rProbe['result'] ?? false) === true) {
+								$rImportArray['movie_properties']['source_tracks'] = FFprobeRunner::listTracks($rProbe);
 							}
 						}
 

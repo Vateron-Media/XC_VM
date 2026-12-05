@@ -34,8 +34,25 @@ final class FileCacheTest extends TestCase {
 		$this->assertSame($payload, $this->cache->get('key'));
 	}
 
+	public function testReadsPhpSerializedCacheWrittenWithoutIgbinary(): void {
+		file_put_contents($this->cache->getPath('legacy'), serialize(['server' => 3]));
+		$this->assertSame(['server' => 3], $this->cache->get('legacy'));
+		file_put_contents($this->cache->getPath('corrupt'), 'a:2:{broken');
+		$this->assertFalse($this->cache->get('corrupt'));
+	}
+
 	public function testGetMissReturnsFalse(): void {
 		$this->assertFalse($this->cache->get('nope'));
+	}
+
+	public function testProbeCacheRemovalBecomesMissAndCanBeReplaced(): void {
+		$probe = ['streams' => [['codec_name' => 'h264']]];
+		$this->assertTrue($this->cache->set('probe', $probe));
+		$this->assertSame($probe, $this->cache->get('probe', 300));
+		unlink($this->cache->getPath('probe'));
+		$this->assertFalse($this->cache->get('probe', 300));
+		$this->assertTrue($this->cache->set('probe', $probe));
+		$this->assertSame($probe, $this->cache->get('probe', 300));
 	}
 
 	public function testHasReflectsPresence(): void {
@@ -57,6 +74,21 @@ final class FileCacheTest extends TestCase {
 		$this->assertTrue($this->cache->flush());
 		$this->assertFalse($this->cache->has('a'));
 		$this->assertFalse($this->cache->has('b'));
+	}
+
+	public function testFlushPreservesOtherRuntimeState(): void {
+		$runtime = $this->dir . '/logs';
+		mkdir($runtime);
+		file_put_contents($runtime . '/error_log.log', 'pending');
+		$this->cache->set('servers', [1]);
+		try {
+			$this->assertTrue($this->cache->flush());
+			$this->assertFalse($this->cache->get('servers'));
+			$this->assertSame('pending', file_get_contents($runtime . '/error_log.log'));
+		} finally {
+			@unlink($runtime . '/error_log.log');
+			@rmdir($runtime);
+		}
 	}
 
 	public function testMaxAgeExpiresStaleEntries(): void {

@@ -95,7 +95,7 @@ class TableController extends BaseAdminController {
 		if ((1000 < $rLimit || $rLimit <= 0) && !$rIsAPI) {
 			$rLimit = 1000;
 		}
-		if (SettingsManager::getAll()["redis_handler"]) {
+		if (SettingsManager::getBool('redis_handler')) {
 			RedisManager::ensureConnected();
 		}
 
@@ -510,7 +510,7 @@ class TableController extends BaseAdminController {
 					foreach ($db->get_rows() as $rRow) {
 						$rLineInfo[$rRow["id"]]["owner_name"] = $rRow["username"];
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						$rConnectionCount = ConnectionTracker::getUserConnections($rLineIDs, true);
 						$rConnectionMap = ConnectionTracker::getFirstConnection($rLineIDs);
 						$rStreamIDs = [];
@@ -553,7 +553,7 @@ class TableController extends BaseAdminController {
 				foreach ($rRows as $rRow) {
 					$rRow = array_merge($rRow, $rLineInfo[$rRow["id"]]);
 
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						$rRow["active_connections"] = isset($rConnectionCount[$rRow["id"]]) ? $rConnectionCount[$rRow["id"]] : 0;
 					}
 					if ($rIsAPI) {
@@ -686,7 +686,7 @@ class TableController extends BaseAdminController {
 					foreach ($db->get_rows() as $rRow) {
 						$rLineInfo[$rRow["id"]]["owner_name"] = $rRow["username"];
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						$rConnectionCount = ConnectionTracker::getUserConnections($rLineIDs, true);
 						$rConnectionMap = ConnectionTracker::getFirstConnection($rLineIDs);
 						$rStreamIDs = [];
@@ -726,13 +726,13 @@ class TableController extends BaseAdminController {
 						}
 					}
 				}
-				$rOnlineInfo = \XcVm\Domain\Stream\OnlineConnectionInfo::forUsers($db, $rLineIDs, (bool) SettingsManager::getAll()['redis_handler']);
+				$rOnlineInfo = \XcVm\Domain\Stream\OnlineConnectionInfo::forUsers($db, $rLineIDs, (bool) SettingsManager::getBool('redis_handler'));
 				foreach ($rRows as $rRow) {
 					$rRow = array_merge($rRow, $rOnlineInfo[(int) $rRow['id']] ?? []);
 					if (isset($rLineInfo[$rRow["id"]])) {
 						$rRow = array_merge($rRow, $rLineInfo[$rRow["id"]]);
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						$rRow["active_connections"] = isset($rConnectionCount[$rRow["id"]]) ? $rConnectionCount[$rRow["id"]] : 0;
 					}
 					if ($rIsAPI) {
@@ -753,9 +753,9 @@ class TableController extends BaseAdminController {
 							"is_trial"            => (1 == (int) $rRow["is_trial"]),
 							"active_connections"  => (int) $rRow["active_connections"],
 							"user_id"             => $rRow["id"] ? (int) $rRow["id"] : 0,
-							"stream_id"           => $rRow["stream_id"] ? (int) $rRow["stream_id"] : null,
+							"stream_id"           => !empty($rRow["stream_id"]) ? (int) $rRow["stream_id"] : null,
 							"stream_display_name" => $rRow["stream_display_name"] ?? null,
-							"last_active"         => $rRow["last_active"] ? (int) $rRow["last_active"] : null,
+							"last_active"         => !empty($rRow["last_active"]) ? (int) $rRow["last_active"] : null,
 							"online_ip" => $rRow['online_ip'] ?? '',
 							"online_isp" => $rRow['online_isp'] ?? '',
 							"online_since" => $rRow['online_since'] ?? 0,
@@ -851,7 +851,7 @@ class TableController extends BaseAdminController {
 					foreach ($db->get_rows() as $rRow) {
 						$rLineInfo[$rRow["id"]]["owner_name"] = $rRow["username"];
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						$rConnectionCount = ConnectionTracker::getUserConnections($rLineIDs, true);
 						$rConnectionMap = ConnectionTracker::getFirstConnection($rLineIDs);
 						$rStreamIDs = [];
@@ -895,7 +895,7 @@ class TableController extends BaseAdminController {
 					if (isset($rLineInfo[$rRow["id"]])) {
 						$rRow = array_merge($rRow, $rLineInfo[$rRow["id"]]);
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						$rRow["active_connections"] = isset($rConnectionCount[$rRow["id"]]) ? $rConnectionCount[$rRow["id"]] : 0;
 					}
 					if ($rIsAPI) {
@@ -1093,7 +1093,7 @@ class TableController extends BaseAdminController {
 					foreach ($db->get_rows() as $rRow) {
 						$rServerCount[$rRow["stream_id"]] = $rRow["count"];
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						if ($rSettings["streams_grouped"]) {
 							$rConnectionCount = ConnectionTracker::getStreamConnections($rStreamIDs, true, true);
 						} else {
@@ -1135,7 +1135,7 @@ class TableController extends BaseAdminController {
 					}
 				}
 				foreach ($rRows as $rRow) {
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						if ($rSettings["streams_grouped"] == 1) {
 							$rRow["clients"] = $rConnectionCount[$rRow["id"]] ?? 0;
 						} else {
@@ -1152,7 +1152,7 @@ class TableController extends BaseAdminController {
 							$rCategoryIDs = [];
 						}
 						if ((string) (RequestManager::get("category") ?? '') !== '') {
-							$rCategory = $rCategories[(int) (RequestManager::get("category") ?? 0)]["category_name"] ?: "No Category";
+							$rCategory = $rCategories[(int) (RequestManager::get("category") ?? 0)]["category_name"] ?? "No Category";
 						} else {
 							$rCategory = $rCategoryIDs[0] ?? null;
 							$rCategory = $rCategories[$rCategory]['category_name'] ?? "No Category";
@@ -1481,7 +1481,7 @@ class TableController extends BaseAdminController {
 					foreach ($db->get_rows() as $rRow) {
 						$rServerCount[$rRow["stream_id"]] = $rRow["count"];
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						if ($rSettings["streams_grouped"]) {
 							$rConnectionCount = ConnectionTracker::getStreamConnections($rStreamIDs, true, true);
 						} else {
@@ -1490,7 +1490,7 @@ class TableController extends BaseAdminController {
 					}
 				}
 				foreach ($rRows as $rRow) {
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						if ($rSettings["streams_grouped"] == 1) {
 							$rRow["clients"] = $rConnectionCount[$rRow["id"]] ?? 0;
 						} else {
@@ -1720,7 +1720,7 @@ class TableController extends BaseAdminController {
 					foreach ($db->get_rows() as $rRow) {
 						$rServerCount[$rRow["stream_id"]] = $rRow["count"];
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						if ($rSettings["streams_grouped"]) {
 							$rConnectionCount = ConnectionTracker::getStreamConnections($rStreamIDs, true, true);
 						} else {
@@ -1736,7 +1736,7 @@ class TableController extends BaseAdminController {
 					}
 				}
 				foreach ($rRows as $rRow) {
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						if ($rSettings["streams_grouped"] == 1) {
 							$rRow["clients"] = $rConnectionCount[$rRow["id"]] ?? 0;
 						} else {
@@ -2100,7 +2100,7 @@ class TableController extends BaseAdminController {
 			exit;
 		}
 		$rRows = [];
-		if (SettingsManager::getAll()["redis_handler"]) {
+		if (SettingsManager::getBool('redis_handler')) {
 			$rRedis = RedisManager::instance();
 			if (!$rRedis instanceof \Redis) {
 				echo json_encode(["draw" => intval(RequestManager::get("draw") ?? 0), "recordsTotal" => 0, "recordsFiltered" => 0, "data" => []]);
@@ -2186,7 +2186,7 @@ class TableController extends BaseAdminController {
 					$rRow["activity_id"] = $rRow["uuid"];
 					$rRow["identifier"] = $rRow["user_id"] ?: $rRow["hmac_id"] . "_" . $rRow["hmac_identifier"];
 					$rRow["active_time"] = time() - $rRow["date_start"];
-					$rRow["server_name"] = ServerRepository::getAll()[$rRow["server_id"]]["server_name"] ?: "";
+					$rRow["server_name"] = ServerRepository::getAll()[$rRow["server_id"]]["server_name"] ?? "";
 					$rRows[] = $rRow;
 				}
 			}
@@ -3302,7 +3302,7 @@ class TableController extends BaseAdminController {
 		}
 		$rWhere = $rWhereV = [];
 		$rWhere[] = "`streams`.`type` = 1";
-		if (!SettingsManager::getAll()["redis_handler"]) {
+		if (!SettingsManager::getBool('redis_handler')) {
 			$rWhere[] = "(SELECT COUNT(*) FROM `lines_live` WHERE `lines_live`.`stream_id` = `streams`.`id` AND `lines_live`.`hls_end` = 0) > 0";
 		}
 		if ((string) (RequestManager::get("category") ?? '') !== '') {
@@ -3337,7 +3337,7 @@ class TableController extends BaseAdminController {
 			$db->query($rQuery, ...$rWhereV);
 			if (0 < $db->num_rows()) {
 				$rRows = $db->get_rows();
-				if (SettingsManager::getAll()["redis_handler"]) {
+				if (SettingsManager::getBool('redis_handler')) {
 					$rStreamIDs = [];
 					foreach ($rRows as $rRow) {
 						$rStreamIDs[] = $rRow["id"];
@@ -3347,7 +3347,7 @@ class TableController extends BaseAdminController {
 					}
 				}
 				foreach ($rRows as $rRow) {
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						$rRow["active_count"] = $rConnectionCount[$rRow["id"]] ?? 0;
 					}
 					if ($rRow["active_count"] == 0) {
@@ -3773,7 +3773,7 @@ class TableController extends BaseAdminController {
 					foreach ($db->get_rows() as $rRow) {
 						$rServerCount[$rRow["stream_id"]] = $rRow["count"];
 					}
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						if ($rSettings["streams_grouped"]) {
 							$rConnectionCount = ConnectionTracker::getStreamConnections($rStreamIDs, true, true);
 						} else {
@@ -3789,7 +3789,7 @@ class TableController extends BaseAdminController {
 					}
 				}
 				foreach ($rRows as $rRow) {
-					if (SettingsManager::getAll()["redis_handler"]) {
+					if (SettingsManager::getBool('redis_handler')) {
 						if ($rSettings["streams_grouped"] == 1) {
 							$rRow["clients"] = $rConnectionCount[$rRow["id"]] ?? 0;
 						} else {
@@ -3875,13 +3875,12 @@ class TableController extends BaseAdminController {
 	}
 
 	private function handleBackups($rReturn) {
-		global $rSettings;
 		if (!Authorization::check("adv", "database")) {
 			exit;
 		}
 		$rBackups = array_reverse(BackupService::getLocal());
 		$rRemoteBackups = [];
-		if ((string) $rSettings["dropbox_token"] !== '') {
+		if (SettingsManager::getString('dropbox_token') !== '') {
 			foreach (array_reverse(BackupService::getRemote()) as $rBackup) {
 				$rRemoteBackups[$rBackup["name"]] = $rBackup;
 			}
@@ -3903,7 +3902,7 @@ class TableController extends BaseAdminController {
 			}
 			$rLocalFiles[] = $rBackup["filename"];
 			$rReturn["data"][] = [
-				"date" => date($rSettings["datetime_format"], strtotime($rBackup["date"])),
+				"date" => date(SettingsManager::getString('datetime_format', 'Y-m-d H:i:s'), strtotime($rBackup["date"])),
 				"filename" => $rBackup["filename"],
 				"size" => ceil($rBackup["filesize"] / 1024 / 1024) . " MB",
 				"local" => true,
@@ -3913,7 +3912,7 @@ class TableController extends BaseAdminController {
 		}
 		foreach ($rRemoteBackups as $rBackup) {
 			$rReturn["data"][] = [
-				"date" => date($rSettings["datetime_format"], $rBackup["time"]),
+				"date" => date(SettingsManager::getString('datetime_format', 'Y-m-d H:i:s'), $rBackup["time"]),
 				"filename" => $rBackup["name"],
 				"size" => ceil($rBackup["size"] / 1024 / 1024) . " MB",
 				"local" => in_array($rBackup["name"], $rLocalFiles),

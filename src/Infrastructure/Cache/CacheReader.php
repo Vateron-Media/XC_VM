@@ -2,6 +2,8 @@
 
 namespace XcVm\Infrastructure\Cache;
 
+use XcVm\Core\Cache\FileCache;
+
 /**
  * CacheReader — чтение бинарных кэш-файлов (igbinary).
  *
@@ -20,12 +22,8 @@ class CacheReader {
 	 * @return mixed|null
 	 */
 	public static function get(string $rCache) {
-		$rPath = CACHE_TMP_PATH . $rCache;
-		if (!is_file($rPath)) {
-			return null;
-		}
-		$rData = file_get_contents($rPath);
-		return $rData !== false ? igbinary_unserialize($rData) : null;
+		$rData = FileCache::getCache($rCache);
+		return $rData === false ? null : $rData;
 	}
 
 	/**

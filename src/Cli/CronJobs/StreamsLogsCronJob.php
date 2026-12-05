@@ -41,8 +41,9 @@ class StreamsLogsCronJob implements CommandInterface {
 			return 0;
 		}
 
-		LogSink::write('stream', $this->parseLog($rLog), $db);
-		unlink($rLog);
+		if (LogSink::write('stream', $this->parseLog($rLog), $db)) {
+			unlink($rLog);
+		}
 
 		return 0;
 	}

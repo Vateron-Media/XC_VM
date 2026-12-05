@@ -3,7 +3,6 @@
 namespace XcVm\Domain\Cluster;
 
 use XcVm\Core\Database\DatabaseHandler;
-use XcVm\Core\Process\ProcessManager;
 
 /**
  * The cluster bus (plan, section 2): MAIN's own Redis instance for the
@@ -365,7 +364,16 @@ final class ClusterBus {
 
 	/** Is the bus's redis-server running here? */
 	public static function running(): bool {
-		return ProcessManager::isAnyProcessRunning(['redis-server unixsocket:', 'bin/cluster_bus/cluster.conf']);
+		$rRedis = self::client();
+		if (!$rRedis instanceof \Redis) {
+			return false;
+		}
+		try {
+			return $rRedis->ping() !== false;
+		} catch (\Throwable) {
+			self::drop();
+			return false;
+		}
 	}
 
 	/**
