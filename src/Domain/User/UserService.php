@@ -362,7 +362,8 @@ class UserService {
 			unset($rArray['id']);
 		}
 
-		if (strlen($rData['title']) == 0 && !isset($rData['respond']) || strlen($rData['message']) == 0) {
+		if ((!isset($rData['respond']) && (!is_string($rData['title'] ?? null) || $rData['title'] === ''))
+			|| !is_string($rData['message'] ?? null) || $rData['message'] === '') {
 			return ['status' => STATUS_INVALID_DATA, 'data' => $rData];
 		}
 

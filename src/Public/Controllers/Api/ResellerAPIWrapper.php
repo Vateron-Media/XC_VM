@@ -754,7 +754,15 @@ if (!function_exists(__NAMESPACE__ . '\\parseError') && !function_exists('parseE
 	function parseError($rArray) {
 		global $_ERRORS;
 		if (isset($rArray['status']) && is_numeric($rArray['status'])) {
-			$rArray['status'] = $_ERRORS[$rArray['status']];
+			$rStatus = intval($rArray['status']);
+			if (!isset($_ERRORS[$rStatus])) {
+				foreach (get_defined_constants(true)['user'] as $rName => $rValue) {
+					if (str_starts_with($rName, 'STATUS_') && (int) $rValue === $rStatus) {
+						$_ERRORS[$rStatus] = $rName;
+					}
+				}
+			}
+			$rArray['status'] = $_ERRORS[$rStatus] ?? 'STATUS_FAILURE';
 		}
 		if (!$rArray) {
 			$rArray['status'] = 'STATUS_NO_PERMISSIONS';

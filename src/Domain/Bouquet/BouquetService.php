@@ -53,8 +53,9 @@ class BouquetService {
 			unset($rArray['id']);
 		}
 
-		if (is_array(json_decode($rData['bouquet_data'], true))) {
-			$rBouquetData = json_decode($rData['bouquet_data'], true);
+		$rBouquetData = $rData['bouquet_data'] ?? null;
+		$rBouquetData = is_string($rBouquetData) ? json_decode($rBouquetData, true) : $rBouquetData;
+		if (is_array($rBouquetData)) {
 			$rBouquetStreams = $rBouquetData['stream'];
 			$rBouquetMovies = $rBouquetData['movies'];
 			$rBouquetRadios = $rBouquetData['radios'];

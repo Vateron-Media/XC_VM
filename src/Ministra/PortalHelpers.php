@@ -1339,21 +1339,11 @@ class PortalHelpers {
 	}
 
 	public static function sortArrayStreamAdded($a, $b) {
-		$rColumn = isset($a["added"]) ? "added" : "last_modified";
-
-		if (!is_numeric($a[$rColumn])) {
-			$a[$rColumn] = strtotime($a["added"]);
-		}
-
-		if (!is_numeric($b[$rColumn])) {
-			$b[$rColumn] = strtotime($b[$rColumn]);
-		}
-
-		if ($a[$rColumn] != $b[$rColumn]) {
-			return $b[$rColumn] < $a[$rColumn] ? -1 : 1;
-		}
-
-		return 0;
+		$left = $a['added'] ?? $a['last_modified'] ?? 0;
+		$right = $b['added'] ?? $b['last_modified'] ?? 0;
+		$left = is_numeric($left) ? (int) $left : (is_string($left) ? (strtotime($left) ?: 0) : 0);
+		$right = is_numeric($right) ? (int) $right : (is_string($right) ? (strtotime($right) ?: 0) : 0);
+		return $right <=> $left;
 	}
 
 	public static function sortArrayStreamNumber($a, $b) {

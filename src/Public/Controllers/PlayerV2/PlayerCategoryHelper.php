@@ -53,7 +53,7 @@ class PlayerCategoryHelper {
 						'clean_name' => $parsed['clean_name'],
 						'emoji' => $parsed['emoji'],
 						'tag' => $parsed['tag'],
-						'color' => $parsed['color'],
+						'color' => $parsed['tag_color'],
 						'icon' => $parsed['icon'],
 						'count' => 0,
 					];

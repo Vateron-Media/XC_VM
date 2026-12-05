@@ -136,6 +136,14 @@ final class AuditDecisionEditLineKeepsOmittedTest extends TestCase {
 		$this->assertEquals(['bouquet' => '[2]'] + $rStored, $this->line());
 	}
 
+	public function testBouquetArrayIsAcceptedAndMalformedValueKeepsTheLine(): void {
+		$rStored = $this->line();
+		$this->assertSame('STATUS_INVALID_DATA', $this->edit(['bouquets_selected' => 'not-json']));
+		$this->assertSame($rStored, $this->line());
+		$this->assertSame('STATUS_SUCCESS', $this->edit(['bouquets_selected' => ['2']]));
+		$this->assertSame('[2]', $this->line()['bouquet']);
+	}
+
 	public function testAdminSavesAndCanReplaceACustomBouquetOrder(): void {
 		$this->assertSame('STATUS_SUCCESS', $this->edit([
 			'bouquets_selected' => '[1,2,3]', 'bouquet_order' => '[3,999,1,2]',

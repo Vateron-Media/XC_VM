@@ -182,9 +182,7 @@ class PortalHandler {
 					? array_merge($ctx["profile"], $ctx["device"]["get_profile_vars"])
 					: $ctx["profile"];
 				$rTotal["status"] = intval(!$ctx["authenticated"]);
-				$rTotal["update_url"] = empty($rSettings["update_url"])
-					? ""
-					: $rSettings["update_url"];
+				$rTotal["update_url"] = "";
 				$rTotal["test_download_url"] = empty($rSettings["test_download_url"])
 					? ""
 					: $rSettings["test_download_url"];
@@ -512,7 +510,7 @@ class PortalHandler {
 					],
 				];
 				$rJsSettings["js"]["parent_password"] = $rInfo["parent_password"];
-				$rJsSettings["js"]["update_url"] = $rSettings["update_url"];
+				$rJsSettings["js"]["update_url"] = "";
 				$rJsSettings["js"]["test_download_url"] = $rSettings["test_download_url"];
 				$rJsSettings["js"]["playback_buffer_size"] = $rInfo["playback_buffer_size"];
 				$rJsSettings["js"]["screensaver_delay"] = $rInfo["screensaver_delay"];
@@ -550,8 +548,7 @@ class PortalHandler {
 				$rOutput = [];
 
 				foreach ($ctx["locales"]["get_locales"] as $country => $code) {
-					$rSelected = $rSelected["locale"] == $code ? 1 : 0;
-					$rOutput[] = ["label" => $country, "value" => $code, "selected" => $rSelected];
+					$rOutput[] = ["label" => $country, "value" => $code, "selected" => ($rSelected["locale"] ?? null) == $code ? 1 : 0];
 				}
 
 				exit(json_encode(["js" => $rOutput]));
@@ -993,7 +990,7 @@ class PortalHandler {
 								$rEPG["js"][$i]["mark_memo"] = 0;
 								$rEPG["js"][$i]["mark_archive"] = 0;
 
-								if (count($rEPG["js"]) != (intval($rRequest["size"]) ?: 4)) {
+								if (count($rEPG["js"]) != (intval($rRequest["size"] ?? 4) ?: 4)) {
 									$i++;
 								}
 							}
@@ -1183,25 +1180,31 @@ class PortalHandler {
 				exit(getMovies($rCategory, $rFav, $rSortBy, $rSearch, $rPicking));
 
 			case "create_link":
-				$rCommand = $rRequest["cmd"];
+				$rCommand = $rRequest["cmd"] ?? null;
 				$rSeries = !empty($rRequest["series"]) ? (int) $rRequest["series"] : 0;
 				$rError = "";
 
-				if (!stristr($rCommand, "/media/")) {
-					$rCommand = json_decode(base64_decode($rCommand), true);
+				if (!is_string($rCommand)) {
+					$rCommand = null;
+				} elseif (!stristr($rCommand, "/media/")) {
+					$rCommand = json_decode((string) base64_decode($rCommand, true), true);
 				} else {
 					$rCommand = ["series_data" => $rCommand, "type" => "series"];
 				}
 
-				if ($rSeries) {
+				if ($rSeries && is_array($rCommand)) {
 					$rCommand["type"] = "series";
+				}
+				if (!is_array($rCommand) || !in_array($rCommand["type"] ?? null, ["movie", "series"], true)) {
+					exit(json_encode(["js" => ["cmd" => "", "error" => "player_file_missing"]]));
 				}
 
 				$rValid = false;
 
 				switch ($rCommand["type"]) {
 					case "movie":
-						$rValid = in_array($rCommand["stream_id"], $ctx["device"]["vod_ids"]);
+						$rValid = isset($rCommand["stream_id"], $rCommand["target_container"])
+							&& in_array($rCommand["stream_id"], $ctx["device"]["vod_ids"]);
 
 						break;
 
@@ -1213,6 +1216,9 @@ class PortalHandler {
 							), 2, null);
 						}
 
+						if (empty($rCommand["series_id"]) || !isset($rCommand["season_num"]) || $rSeries < 1) {
+							break;
+						}
 						$db->query(
 							"SELECT t1.stream_id,t2.target_container FROM `streams_episodes` t1 INNER JOIN `streams` t2 ON t2.id = t1.stream_id WHERE t1.`series_id` = ? AND t1.`season_num` = ? ORDER BY `episode_num` ASC LIMIT " .
 								intval($rSeries - 1) .
@@ -1232,6 +1238,9 @@ class PortalHandler {
 						} else {
 							$rError = "player_file_missing";
 						}
+				}
+				if (!$rValid || empty($rCommand["stream_id"]) || empty($rCommand["target_container"])) {
+					exit(json_encode(["js" => ["cmd" => "", "error" => $rError ?: "player_access_denied"]]));
 				}
 				$rEncData =
 					"ministra::" .

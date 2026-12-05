@@ -177,6 +177,11 @@ class LineService {
 	public static function process(array $rData) {
 		$db = self::db();
 		if (InputValidator::validate('processLine', $rData)) {
+			$rSelectedBouquets = $rData['bouquets_selected'] ?? null;
+			$rSelectedBouquets = is_string($rSelectedBouquets) ? json_decode($rSelectedBouquets, true) : $rSelectedBouquets;
+			if (!is_array($rSelectedBouquets)) {
+				return ['status' => STATUS_INVALID_DATA, 'data' => $rData];
+			}
 			$rLine = null;
 
 			if (isset($rData['edit'])) {
@@ -240,12 +245,12 @@ class LineService {
 				}
 			}
 
-			if (strlen($rData['isp_clear']) == 0) {
+			if (isset($rData['isp_clear']) && strlen($rData['isp_clear']) == 0) {
 				$rArray['isp_desc'] = '';
 				$rArray['as_number'] = null;
 			}
 
-			$rArray['bouquet'] = AdminHelpers::sortArrayByArray(array_values(json_decode($rData['bouquets_selected'], true)), array_keys(BouquetService::getOrder()));
+			$rArray['bouquet'] = AdminHelpers::sortArrayByArray(array_values($rSelectedBouquets), array_keys(BouquetService::getOrder()));
 			$rArray['bouquet'] = '[' . implode(',', array_map('intval', $rArray['bouquet'])) . ']';
 
 			if (isset($rData['exp_date']) && !isset($rData['no_expire'])) {

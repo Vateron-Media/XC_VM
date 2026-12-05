@@ -16,8 +16,8 @@ header("Cache-Control: no-store, no-cache, must-revalidate");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
 @header("Content-type: text/javascript");
-$rReqType = !empty($_REQUEST["type"]) ? $_REQUEST["type"] : null;
-$rReqAction = !empty($_REQUEST["action"]) ? $_REQUEST["action"] : null;
+$rReqType = is_string($_REQUEST["type"] ?? null) ? $_REQUEST["type"] : "";
+$rReqAction = is_string($_REQUEST["action"] ?? null) ? $_REQUEST["action"] : "";
 
 // PortalHandler is a sibling file in this dir. Loaded here, before composer
 // autoload, on purpose: the pre-init stubs need no DB/vendor.
@@ -1347,23 +1347,7 @@ function sortArrayStreamRating($a, $b) {
 }
 
 function sortArrayStreamAdded($a, $b) {
-	$rColumn = isset($a["added"]) ? "added" : "last_modified";
-
-	if (is_numeric($a[$rColumn])) {
-	} else {
-		$a[$rColumn] = strtotime($a["added"]);
-	}
-
-	if (is_numeric($b[$rColumn])) {
-	} else {
-		$b[$rColumn] = strtotime($b[$rColumn]);
-	}
-
-	if ($a[$rColumn] != $b[$rColumn]) {
-		return $b[$rColumn] < $a[$rColumn] ? -1 : 1;
-	}
-
-	return 0;
+	return \XcVm\Ministra\PortalHelpers::sortArrayStreamAdded($a, $b);
 }
 
 function getDevice($rID = null, $rMAC = null) {

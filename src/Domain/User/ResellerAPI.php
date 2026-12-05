@@ -154,7 +154,8 @@ class ResellerAPI {
 				$rPassword = self::$rUserInfo['password'];
 			}
 
-			if (!ctype_xdigit($rData['api_key']) || strlen($rData['api_key']) != 32) {
+			$rData['api_key'] = $rData['api_key'] ?? (self::$rUserInfo['api_key'] ?? '');
+			if (!is_string($rData['api_key']) || !ctype_xdigit($rData['api_key']) || strlen($rData['api_key']) != 32) {
 				$rData['api_key'] = '';
 			}
 
@@ -393,7 +394,9 @@ class ResellerAPI {
 			}
 
 			foreach (['parent_password', 'sn', 'stb_type', 'image_version', 'hw_version', 'device_id', 'device_id2', 'ver'] as $rKey) {
-				$rArray[$rKey] = $rData[$rKey];
+				if (array_key_exists($rKey, $rData)) {
+					$rArray[$rKey] = $rData[$rKey];
+				}
 			}
 			$rUserArray['reseller_notes'] = $rData['reseller_notes'];
 			// The subscriber's Telegram username for the expiry reminders, kept when not sent.
@@ -429,7 +432,7 @@ class ResellerAPI {
 				} else {
 					$rUserArray['is_isplock'] = 0;
 				}
-				if (strlen($rData['isp_clear']) == 0) {
+				if (isset($rData['isp_clear']) && strlen($rData['isp_clear']) == 0) {
 					$rUserArray['isp_desc'] = '';
 					$rUserArray['as_number'] = null;
 				}
@@ -762,7 +765,7 @@ class ResellerAPI {
 				} else {
 					$rUserArray['is_isplock'] = 0;
 				}
-				if (strlen($rData['isp_clear']) == 0) {
+				if (isset($rData['isp_clear']) && strlen($rData['isp_clear']) == 0) {
 					$rUserArray['isp_desc'] = '';
 					$rUserArray['as_number'] = null;
 				}
@@ -869,6 +872,7 @@ class ResellerAPI {
 	public static function processUser(array $rData) {
 		$db = self::db();
 		$rData = self::processData('user', $rData);
+		$rData += ['username' => '', 'password' => ''];
 
 		if (self::$rPermissions['create_sub_resellers']) {
 			if (isset($rData['edit'])) {
@@ -938,9 +942,9 @@ class ResellerAPI {
 							$rArray['password'] = Authenticator::hashPassword($rData['password']);
 						}
 
-						if (0 < count(self::$rPermissions['all_reports']) && in_array(intval($rData['owner_id']), self::$rPermissions['all_reports']) && (!isset($rArray['id']) || $rArray['id'] != $rData['owner_id'])) {
+						if (isset($rData['owner_id']) && 0 < count(self::$rPermissions['all_reports']) && in_array(intval($rData['owner_id']), self::$rPermissions['all_reports']) && (!isset($rArray['id']) || $rArray['id'] != $rData['owner_id'])) {
 							$rArray['owner_id'] = intval($rData['owner_id']);
-						} else {
+						} elseif (isset($rData['owner_id']) || !isset($rArray['id'])) {
 							$rArray['owner_id'] = self::$rUserInfo['id'];
 						}
 
@@ -961,9 +965,11 @@ class ResellerAPI {
 							}
 						}
 
-						$rArray['email'] = $rData['email'];
-						$rArray['reseller_dns'] = $rData['reseller_dns'];
-						$rArray['notes'] = $rData['notes'];
+						foreach (['email', 'reseller_dns', 'notes'] as $rField) {
+							if (array_key_exists($rField, $rData)) {
+								$rArray[$rField] = $rData[$rField];
+							}
+						}
 
 						// The price leaves the balance as it is stored now, before anything
 						// is sold: a balance that no longer covers it sells nothing.
@@ -1104,15 +1110,16 @@ class ResellerAPI {
 	private static function saveLine(array $rData) {
 		$db = self::db();
 		$rData = self::processData('line', $rData);
+		$rData += ['username' => '', 'password' => ''];
 
 		if (self::$rPermissions['create_line']) {
 			if (isset($rData['edit'])) {
 				$rArray = UserRepository::getLineById($rData['edit']);
-				$rOrigCredentials = ['username' => $rArray['username'], 'password' => $rArray['password']];
 
 				if (!$rArray || !Authorization::check('line', $rArray['id'])) {
 					return false;
 				}
+				$rOrigCredentials = ['username' => $rArray['username'], 'password' => $rArray['password']];
 			} else {
 				$rArray = QueryHelper::verifyPostTable('lines', $rData);
 				$rArray['created_at'] = time();
@@ -1237,8 +1244,11 @@ class ResellerAPI {
 				}
 			}
 
-			$rArray['contact'] = $rData['contact'];
-			$rArray['reseller_notes'] = $rData['reseller_notes'];
+			foreach (['contact', 'reseller_notes'] as $rField) {
+				if (array_key_exists($rField, $rData)) {
+					$rArray[$rField] = $rData[$rField];
+				}
+			}
 			// The subscriber's Telegram username for the expiry reminders, kept when not sent.
 			if (array_key_exists('telegram', $rData)) {
 				$rArray['telegram'] = trim((string) $rData['telegram']);
@@ -1349,7 +1359,7 @@ class ResellerAPI {
 					} else {
 						$rArray['is_isplock'] = 0;
 					}
-					if (strlen($rData['isp_clear']) == 0) {
+					if (isset($rData['isp_clear']) && strlen($rData['isp_clear']) == 0) {
 						$rArray['isp_desc'] = '';
 						$rArray['as_number'] = null;
 					}
