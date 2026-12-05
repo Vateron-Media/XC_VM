@@ -422,6 +422,7 @@ final class AuditDecisionRootPathsTest extends TestCase {
 
 	/** Privileged release material is root-owned on MAIN and load balancers alike. */
 	public function testAnUpdaterUsesTheSameOwnershipPolicyOnEveryNode(): void {
+		$this->assertSame('modules_archives/', TreeOwnership::writable('modules_archives/watchfolder_1.1.5.zip'));
 		$this->assertSame('root', TreeOwnership::owner('bin/yt-dlp'));
 		$this->assertSame('root', TreeOwnership::owner('bin/php/lib/php/extensions/xcvm_core.so'));
 		$this->assertSame('root', TreeOwnership::owner('Core/Config/TreeOwnership.php'));
