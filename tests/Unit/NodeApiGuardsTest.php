@@ -38,11 +38,10 @@ final class NodeApiGuardsTest extends TestCase {
 
 	/** The file browser opens at "/": above the roots it gets the way down to them, inside one the node lists it. */
 	public function testTheFileBrowserWalksDownToTheScanRoots(): void {
-		$rRoots = ['/home/xc_vm/content', '/mnt', '/media'];
+		$rRoots = ClusterSettings::DEFAULT_SCAN_ROOTS;
 		$this->assertSame(['home', 'mnt', 'media'], ClusterSettings::dirsTowardRoots('/', $rRoots));
-		$this->assertSame(['xc_vm'], ClusterSettings::dirsTowardRoots('/home/', $rRoots));
-		$this->assertSame(['content'], ClusterSettings::dirsTowardRoots('/home/xc_vm', $rRoots));
-		$this->assertNull(ClusterSettings::dirsTowardRoots('/home/xc_vm/content/', $rRoots), 'a root: the node lists it');
+		$this->assertNull(ClusterSettings::dirsTowardRoots('/home/', $rRoots), 'a root: the node lists it');
+		$this->assertNull(ClusterSettings::dirsTowardRoots('/home/xc_vm', $rRoots), 'inside a root: the node lists it');
 		$this->assertNull(ClusterSettings::dirsTowardRoots('/mnt/films/', $rRoots), 'inside a root: the node lists it');
 		$this->assertNull(ClusterSettings::dirsTowardRoots('/etc/', $rRoots), 'outside every root: the node refuses it');
 		$this->assertNull(ClusterSettings::dirsTowardRoots('/mn/', $rRoots), 'a name prefix is not a parent');
@@ -81,7 +80,7 @@ final class NodeApiGuardsTest extends TestCase {
 	public function testAnEmptySettingFallsBackToTheDefaultRoots(): void {
 		// The default roots do not cover the temp tree, so this must refuse.
 		$this->assertFalse(ClusterSettings::pathAllowed($this->rRoot . '/root/sub/movie.mp4', ''));
-		$this->assertSame(['/home/xc_vm/content', '/mnt', '/media'], ClusterSettings::DEFAULT_SCAN_ROOTS);
+		$this->assertSame(['/home', '/mnt', '/media'], ClusterSettings::DEFAULT_SCAN_ROOTS);
 	}
 
 	public function testAnExtraRootOpensOnlyThatTree(): void {

@@ -70,7 +70,7 @@ final class ClusterSettings {
 		'gateway_mode' => ['segments+playlist', GatewayPolicy::MODES],
 	];
 
-	public const DEFAULT_SCAN_ROOTS = ['/home/xc_vm/content', '/mnt', '/media'];
+	public const DEFAULT_SCAN_ROOTS = ['/home', '/mnt', '/media'];
 
 	/** Ports the cluster API may never use besides MAIN's own listeners (fanout ctl, agent relay, MySQL, Redis). */
 	public const RESERVED_PORTS = [31210, 31290, 3306, 6379];

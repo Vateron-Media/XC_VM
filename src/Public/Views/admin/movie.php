@@ -64,6 +64,7 @@ $rTitle = $rIsEdit ? $rMovie['stream_display_name'] : ($rIsImport ? $language::g
                     <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-details" role="tab"><i class="icon-base ti tabler-list-details me-1"></i><?= $language::get('details'); ?></button></li>
                     <?php if (!$rIsImport): ?>
                         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-info" role="tab"><i class="icon-base ti tabler-movie me-1"></i><?= $language::get('information'); ?></button></li>
+                        <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tracks" role="tab"><i class="icon-base ti tabler-language me-1"></i>Tracks</button></li>
                     <?php endif; ?>
                     <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-advanced" role="tab"><i class="icon-base ti tabler-adjustments me-1"></i><?= $language::get('advanced'); ?></button></li>
                     <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-server" role="tab"><i class="icon-base ti tabler-server me-1"></i><?= $language::get('server'); ?></button></li>
@@ -301,6 +302,27 @@ $rTitle = $rIsEdit ? $rMovie['stream_display_name'] : ($rIsImport ? $language::g
                         </div>
                     </div>
                 </div>
+
+                <?php if (!$rIsImport): ?>
+                    <div class="tab-pane fade" id="tab-tracks" role="tabpanel">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <button type="button" class="btn btn-label-primary" id="scan-movie-tracks">Scan source file</button>
+                            <span id="movie-tracks-status" role="status">Select a source file to see its tracks.</span>
+                        </div>
+                        <ul class="nav nav-pills mb-3" role="tablist" aria-label="Media tracks">
+                            <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#movie-audio-tracks" role="tab" aria-selected="true">Audio <span id="movie-audio-count" class="badge bg-label-secondary ms-1">0</span></button></li>
+                            <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#movie-subtitle-tracks" role="tab" aria-selected="false">Subtitles <span id="movie-subtitle-count" class="badge bg-label-secondary ms-1">0</span></button></li>
+                            <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#movie-video-tracks" role="tab" aria-selected="false">Video <span id="movie-video-count" class="badge bg-label-secondary ms-1">0</span></button></li>
+                        </ul>
+                        <div class="tab-content p-0">
+                            <?php foreach (['audio', 'subtitle', 'video'] as $rTrackKind): ?>
+                                <div class="tab-pane fade<?= $rTrackKind === 'audio' ? ' show active' : ''; ?>" id="movie-<?= $rTrackKind; ?>-tracks" role="tabpanel">
+                                    <div class="table-responsive"><table class="table"><thead><tr><th>#</th><th>Title</th><th>Language</th><th>Codec</th><th>Status</th></tr></thead><tbody id="movie-<?= $rTrackKind; ?>-list"></tbody></table></div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
 
                 <div class="tab-pane fade" id="tab-server" role="tabpanel">
                     <div class="mb-6">
@@ -553,6 +575,42 @@ LayoutRenderer::renderFooter('admin');
         function esc(s) {
             return $('<div>').text(s == null ? '' : s).html().replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
+        <?php if (!$rIsImport): ?>
+        var scannedSource = '';
+        function scanMovieTracks(force) {
+            var source = $('#stream_source').val().trim();
+            if (!source || (!force && source === scannedSource)) return;
+            scannedSource = source;
+            $('#movie-tracks-status').text('Scanning source file…');
+            ['video', 'audio', 'subtitle'].forEach(function(kind) {
+                $('#movie-' + kind + '-list').empty();
+                $('#movie-' + kind + '-count').text('0');
+            });
+            $.getJSON('./api', {action: 'probe_movie_file', source: source}).done(function(data) {
+                if (source !== $('#stream_source').val().trim()) return;
+                if (!data || !data.result) {
+                    $('#movie-tracks-status').text((data && data.error) || 'Scan failed.');
+                    return;
+                }
+                var tracks = data.tracks || [];
+                var counts = {video: 0, audio: 0, subtitle: 0};
+                tracks.forEach(function(track) {
+                    if (!Object.prototype.hasOwnProperty.call(counts, track.kind)) return;
+                    var supported = track.kind !== 'subtitle' || ['subrip', 'ass', 'ssa', 'mov_text', 'webvtt', 'text'].indexOf(track.codec) !== -1;
+                    var values = [track.index, track.title || '—', track.language || 'und', track.codec || '—', supported ? (track.default ? 'Default' : 'Ready') : 'Image subtitle'];
+                    var row = $('<tr>');
+                    values.forEach(function(value) { $('<td>').text(value).appendTo(row); });
+                    $('#movie-' + track.kind + '-list').append(row);
+                    counts[track.kind]++;
+                });
+                Object.keys(counts).forEach(function(kind) { $('#movie-' + kind + '-count').text(counts[kind]); });
+                $('#movie-tracks-status').text(tracks.length ? tracks.length + ' tracks found.' : 'No media tracks found.');
+            }).fail(function() { $('#movie-tracks-status').text('Scan failed.'); });
+        }
+        $('#scan-movie-tracks').on('click', function() { scanMovieTracks(true); });
+        $('#stream_source').on('change', function() { scannedSource = ''; scanMovieTracks(false); });
+        $('button[data-bs-target="#tab-tracks"]').on('shown.bs.tab', function() { scanMovieTracks(false); });
+        <?php endif; ?>
 		document.querySelectorAll('#filebrowser, #filebrowser-sub, .vod-folder-browser').forEach(function(b) {
             b.addEventListener('click', function() {
                 fbTarget = b.dataset.target;
