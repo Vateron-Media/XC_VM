@@ -62,8 +62,8 @@ class StreamProcess {
 	 */
 	public static function deleteCache(array $rSources) {
 		foreach ($rSources as $rSource) {
-			if (file_exists(CACHE_TMP_PATH . md5($rSource))) {
-				unlink(CACHE_TMP_PATH . md5($rSource));
+			if (file_exists(CACHE_TMP_PATH . hash('sha256', $rSource))) {
+				unlink(CACHE_TMP_PATH . hash('sha256', $rSource));
 			}
 		}
 	}
@@ -2101,7 +2101,7 @@ class StreamProcess {
 	 * so a source with nothing cached gets the minimum buildLive() needs.
 	 */
 	private static function cachedProbe(string $rSource, string $rStreamSource): array {
-		$rCache = CACHE_TMP_PATH . md5($rSource);
+		$rCache = CACHE_TMP_PATH . hash('sha256', $rSource);
 		if (file_exists($rCache)) {
 			$rProbe = @igbinary_unserialize((string) @file_get_contents($rCache));
 			if (is_array($rProbe) && !isset($rProbe['codecs']) && isset($rProbe['streams'])) {
@@ -3035,9 +3035,7 @@ class StreamProcess {
 					}
 
 					// A concurrent cache cleanup is a miss; probe the source and replace the cache.
-					// md5() names an existing cache entry; it provides no authentication or integrity guarantee.
-					// nosemgrep: php.lang.security.weak-crypto.weak-crypto
-					$rCachedProbe = $rFromCache ? FileCache::getCache(md5($rSource), 300) : false;
+					$rCachedProbe = $rFromCache ? FileCache::getCache(hash('sha256', $rSource), 300) : false;
 					if (is_array($rCachedProbe) && (isset($rCachedProbe['streams']) || isset($rCachedProbe['codecs']))) {
 						$rFFProbeOutput = $rCachedProbe;
 						$rProbeCacheHit = true;
@@ -3087,9 +3085,7 @@ class StreamProcess {
 					}
 
 					if (!$rProbeCacheHit) {
-						// md5() only names the probe's cache file, as every reader above does; it protects nothing.
-						// nosemgrep: php.lang.security.weak-crypto.weak-crypto
-						FileCache::writeAtomic(CACHE_TMP_PATH . md5($rSource), igbinary_serialize($rFFProbeOutput));
+						FileCache::writeAtomic(CACHE_TMP_PATH . hash('sha256', $rSource), igbinary_serialize($rFFProbeOutput));
 					}
 				}
 

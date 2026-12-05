@@ -272,7 +272,17 @@ class StreamsCronJob implements CommandInterface {
 						}
 					}
 
-					$rPID = self::pidFromFile(intval($rStream['stream_id'])) ?? intval(shell_exec("ps aux | grep -v grep | grep '/" . intval($rStream['stream_id']) . "_.m3u8' | awk '{print \$2}'"));
+					$rStreamID = intval($rStream['stream_id']);
+					$rPID = self::pidFromFile($rStreamID);
+					if (!ProcessManager::isStreamRunning($rPID, $rStreamID)) {
+						$rPID = 0;
+						foreach (ProcessManager::findProcessPIDs(['/' . $rStreamID . '_.m3u8']) as $rCandidatePID) {
+							if (ProcessManager::isStreamRunning($rCandidatePID, $rStreamID)) {
+								$rPID = $rCandidatePID;
+								break;
+							}
+						}
+					}
 					$rActivePIDs[] = intval($rPID);
 
 					$rPlaylist = STREAMS_PATH . $rStream['stream_id'] . '_.m3u8';
