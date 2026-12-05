@@ -50,8 +50,11 @@ class RootMysqlCronJob implements CommandInterface {
 			}
 		}
 
-		$db->query('SELECT MAX(`date`) AS `date` FROM `mysql_syslog`;');
-		$rMaxTime = intval($db->get_row()['date']);
+		$rMaxTime = self::syslogWatermark($db);
+		if ($rMaxTime === null) {
+			@unlink($this->rIdentifier);
+			return 1;
+		}
 		// A line older than System Logs keep (keep_syslog) is not stored: cron:cleanup
 		// has pruned it, and the rows left no longer say it was read.
 		if (0 < intval(SettingsManager::get('keep_syslog'))) {
@@ -130,6 +133,14 @@ class RootMysqlCronJob implements CommandInterface {
 		@unlink($this->rIdentifier);
 
 		return 0;
+	}
+
+	private static function syslogWatermark(object $db): ?int {
+		if (!$db->query('SELECT MAX(`date`) AS `date` FROM `mysql_syslog`;')) {
+			return null;
+		}
+		$rRow = $db->get_row();
+		return is_array($rRow) && array_key_exists('date', $rRow) ? (int) $rRow['date'] : null;
 	}
 
 	private function inArray(array $needles, string $haystack): bool {

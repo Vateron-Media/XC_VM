@@ -1234,9 +1234,8 @@ class RootSignalsCronJob implements CommandInterface {
 				}
 			}
 			self::reloadAsked();
-			// Purges every node's signals, not just this one's: MAIN only.
+			// MAIN's server cron prunes old signals in bounded batches.
 			if (NodeRole::isMain()) {
-				$db->query('DELETE FROM `signals` WHERE LENGTH(`custom_data`) > 0 AND UNIX_TIMESTAMP() - `time` >= 86400;');
 				// Opt-in 3306/6379 allowlist: re-applied here after a flush or a
 				// reboot, and removed once the setting is turned off.
 				$rAllowlist = class_exists(DbAllowlist::class) ? (new DbAllowlist())->sync() : null;

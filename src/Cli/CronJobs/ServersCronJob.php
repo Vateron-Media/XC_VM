@@ -350,16 +350,16 @@ class ServersCronJob implements CommandInterface {
 		$rInventory = ['relay_seal' => $rRelaySeal, 'remote_status' => $rRemoteStatus ? 1 : 0, 'xc_vm_version' => XC_VM_VERSION, 'server_hardware' => json_encode($rHardware, JSON_UNESCAPED_UNICODE), 'governors' => json_encode($rGovernors, JSON_UNESCAPED_UNICODE), 'sysctl' => $rSysCtl, 'video_devices' => json_encode($rStats['video_devices'], JSON_UNESCAPED_UNICODE), 'audio_devices' => json_encode($rStats['audio_devices'], JSON_UNESCAPED_UNICODE), 'gpu_info' => json_encode($rStats['gpu_info'], JSON_UNESCAPED_UNICODE), 'interfaces' => json_encode($rStats['interfaces'], JSON_UNESCAPED_UNICODE), 'ping' => $rPing];
 		// A node in mode 2 never writes MAIN's row: an inventory the spool did not take goes next minute.
 		if (!NodeStateSink::inventory($rInventory) && !NodeRole::refusesConnects()) {
-			$db->query('UPDATE `servers` SET `remote_status` = ?, `xc_vm_version` = ?, `server_hardware` = ?,`whitelist_ips` = ?, `governors` = ?, `sysctl` = ?, `video_devices` = ?, `audio_devices` = ?, `gpu_info` = ?, `interfaces` = ?, `time_offset` = ' . intval(time()) . ' - UNIX_TIMESTAMP(), `ping` = ?, `relay_seal` = ? WHERE `id` = ?', $rRemoteStatus, XC_VM_VERSION, json_encode($rHardware, JSON_UNESCAPED_UNICODE), $rWhitelist, json_encode($rGovernors, JSON_UNESCAPED_UNICODE), $rSysCtl, json_encode($rStats['video_devices'], JSON_UNESCAPED_UNICODE), json_encode($rStats['audio_devices'], JSON_UNESCAPED_UNICODE), json_encode($rStats['gpu_info'], JSON_UNESCAPED_UNICODE), json_encode($rStats['interfaces'], JSON_UNESCAPED_UNICODE), $rPing, $rRelaySeal, SERVER_ID);
+			$db->query('UPDATE `servers` SET `remote_status` = ?, `xc_vm_version` = ?, `server_hardware` = ?,`whitelist_ips` = ?, `governors` = ?, `sysctl` = ?, `video_devices` = ?, `audio_devices` = ?, `gpu_info` = ?, `interfaces` = ?, `time_offset` = ' . intval(time()) . ' - UNIX_TIMESTAMP(), `ping` = ?, `relay_seal` = ? WHERE `id` = ?', (int) $rRemoteStatus, XC_VM_VERSION, json_encode($rHardware, JSON_UNESCAPED_UNICODE), $rWhitelist, json_encode($rGovernors, JSON_UNESCAPED_UNICODE), $rSysCtl, json_encode($rStats['video_devices'], JSON_UNESCAPED_UNICODE), json_encode($rStats['audio_devices'], JSON_UNESCAPED_UNICODE), json_encode($rStats['gpu_info'], JSON_UNESCAPED_UNICODE), json_encode($rStats['interfaces'], JSON_UNESCAPED_UNICODE), $rPing, $rRelaySeal, SERVER_ID);
 		}
 
 		if ($rServers[SERVER_ID]['is_main']) {
 			foreach ($rServers as $rServerID => $rServerArray) {
 				if ($rServerArray['server_online'] != $rServerArray['last_status']) {
-					$db->query('UPDATE `servers` SET `last_status` = ? WHERE `id` = ?;', $rServerArray['server_online'], $rServerID);
+					$db->query('UPDATE `servers` SET `last_status` = ? WHERE `id` = ?;', (int) $rServerArray['server_online'], $rServerID);
 				}
 			}
-			$db->query('DELETE FROM `signals` WHERE `time` <= ?;', time() - 86400);
+			CleanupCronJob::prune($db, 'signals', time() - 86400 + 1, 0.0);
 		}
 	}
 }
