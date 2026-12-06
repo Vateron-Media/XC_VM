@@ -106,15 +106,19 @@ class CacheEngineCronJob implements CommandInterface {
 		global $db;
 		$rReturn = ['changes' => [], 'delete' => []];
 		$rExisting = [];
-		$db->query('SELECT `id`, GREATEST(IFNULL(UNIX_TIMESTAMP(`streams`.`updated`), 0), IFNULL(MAX(UNIX_TIMESTAMP(`streams_servers`.`updated`)), 0)) AS `updated` FROM `streams` LEFT JOIN `streams_servers` ON `streams`.`id` = `streams_servers`.`stream_id` GROUP BY `id`;');
-		if ($db->dbh && $db->result) {
-			if ($db->result->rowCount() > 0) {
-				foreach ($db->result->fetchAll(\PDO::FETCH_ASSOC) as $rRow) {
-					if (!file_exists(STREAMS_TMP_PATH . 'stream_' . $rRow['id']) || (filemtime(STREAMS_TMP_PATH . 'stream_' . $rRow['id']) ?: 0) <= $rRow['updated']) {
-						$rReturn['changes'][] = $rRow['id'];
-					}
-					$rExisting[] = $rRow['id'];
+		if (!$db->query('SELECT `id`, GREATEST(IFNULL(UNIX_TIMESTAMP(`streams`.`updated`), 0), IFNULL(MAX(UNIX_TIMESTAMP(`streams_servers`.`updated`)), 0)) AS `updated` FROM `streams` LEFT JOIN `streams_servers` ON `streams`.`id` = `streams_servers`.`stream_id` GROUP BY `id`;') || !$db->result) {
+			// A failed read is not "no streams": every entry would be dropped, and the
+			// player API leaves out a stream without one, so every line's lists come
+			// back empty until the database is back and a run rebuilds them.
+			$this->markFailed();
+			return $rReturn;
+		}
+		if ($db->result->rowCount() > 0) {
+			foreach ($db->result->fetchAll(\PDO::FETCH_ASSOC) as $rRow) {
+				if (!file_exists(STREAMS_TMP_PATH . 'stream_' . $rRow['id']) || (filemtime(STREAMS_TMP_PATH . 'stream_' . $rRow['id']) ?: 0) <= $rRow['updated']) {
+					$rReturn['changes'][] = $rRow['id'];
 				}
+				$rExisting[] = $rRow['id'];
 			}
 		}
 		$rExisting = array_flip($rExisting);
@@ -132,22 +136,25 @@ class CacheEngineCronJob implements CommandInterface {
 		global $db;
 		$rReturn = ['changes' => [], 'delete_i' => [], 'delete_c' => [], 'delete_t' => []];
 		$cacheRevalidationCheck = $cacheDataCompression = $cacheDataDecompression = [];
-		$db->query('SELECT `id`, `username`, `password`, `access_token`, UNIX_TIMESTAMP(`updated`) AS `updated` FROM `lines`;');
-		if ($db->dbh && $db->result) {
-			if ($db->result->rowCount() > 0) {
-				foreach ($db->result->fetchAll(\PDO::FETCH_ASSOC) as $rRow) {
-					// A line without its lookup is rewritten too: the lookups of a cache
-					// built before their names were hashed are made on the first pass
-					// (and the old ones, which no line has any more, dropped below).
-					$rKey = $this->credentialKey($rRow['username'], $rRow['password']);
-					if (!file_exists(LINES_TMP_PATH . 'line_i_' . $rRow['id']) || (filemtime(LINES_TMP_PATH . 'line_i_' . $rRow['id']) ?: 0) <= $rRow['updated'] || !file_exists(LINES_TMP_PATH . 'line_c_' . $rKey)) {
-						$rReturn['changes'][] = $rRow['id'];
-					}
-					$cacheRevalidationCheck[] = $rRow['id'];
-					$cacheDataCompression[] = $rKey;
-					if ($rRow['access_token']) {
-						$cacheDataDecompression[] = $rRow['access_token'];
-					}
+		if (!$db->query('SELECT `id`, `username`, `password`, `access_token`, UNIX_TIMESTAMP(`updated`) AS `updated` FROM `lines`;') || !$db->result) {
+			// As with the streams: a failed read would drop every line's entries, and
+			// every sign-in would fall through to the database until a run rebuilds them.
+			$this->markFailed();
+			return $rReturn;
+		}
+		if ($db->result->rowCount() > 0) {
+			foreach ($db->result->fetchAll(\PDO::FETCH_ASSOC) as $rRow) {
+				// A line without its lookup is rewritten too: the lookups of a cache
+				// built before their names were hashed are made on the first pass
+				// (and the old ones, which no line has any more, dropped below).
+				$rKey = $this->credentialKey($rRow['username'], $rRow['password']);
+				if (!file_exists(LINES_TMP_PATH . 'line_i_' . $rRow['id']) || (filemtime(LINES_TMP_PATH . 'line_i_' . $rRow['id']) ?: 0) <= $rRow['updated'] || !file_exists(LINES_TMP_PATH . 'line_c_' . $rKey)) {
+					$rReturn['changes'][] = $rRow['id'];
+				}
+				$cacheRevalidationCheck[] = $rRow['id'];
+				$cacheDataCompression[] = $rKey;
+				if ($rRow['access_token']) {
+					$cacheDataDecompression[] = $rRow['access_token'];
 				}
 			}
 		}

@@ -39,8 +39,8 @@ ob_start();
 $rChanged = null;
 if ($rIn['do'] === 'lines') {
 	(new ReflectionMethod($rJob, 'generateLines'))->invoke($rJob, 0, 3);
-} elseif ($rIn['do'] === 'changed') {
-	$rChanged = (new ReflectionMethod($rJob, 'getChangedLines'))->invoke($rJob);
+} elseif (str_starts_with($rIn['do'], 'getChanged')) {
+	$rChanged = (new ReflectionMethod($rJob, $rIn['do']))->invoke($rJob);
 } else {
 	(new ReflectionMethod($rJob, 'finishRun'))->invoke($rJob, $rIn['failed'], time() - 5);
 }
@@ -145,7 +145,7 @@ PHP;
 			touch($this->rDir . 'lines/' . $rFile);
 		}
 
-		$rChanged = $this->child(['do' => 'changed'])['changed'];
+		$rChanged = $this->child(['do' => 'getChangedLines'])['changed'];
 
 		$this->assertSame([2], array_map('intval', $rChanged['changes']), 'line 2 has no entry yet; line 1\'s is newer than the line');
 		$this->assertSame([9], $rChanged['delete_i']);
@@ -156,11 +156,48 @@ PHP;
 
 		// A line whose lookup is not there under its name is written again (a cache from before the names were hashed).
 		unlink($this->rDir . 'lines/' . $rLookup);
-		$this->assertSame([1, 2], array_map('intval', $this->child(['do' => 'changed'])['changed']['changes']));
+		$this->assertSame([1, 2], array_map('intval', $this->child(['do' => 'getChangedLines'])['changed']['changes']));
 
 		$this->assertSame(64, strlen(\XcVm\Domain\User\UserRepository::credentialKey(false, 'User', 'Pass')));
 		$this->assertSame(\XcVm\Domain\User\UserRepository::credentialKey(false, 'User', 'Pass'), \XcVm\Domain\User\UserRepository::credentialKey(false, 'user', 'pass'));
 		$this->assertNotSame(\XcVm\Domain\User\UserRepository::credentialKey(true, 'a_b', 'c'), \XcVm\Domain\User\UserRepository::credentialKey(true, 'a', 'b_c'), 'the pair joined by _ named one file for both');
 		$this->assertNotSame(\XcVm\Domain\User\UserRepository::credentialKey(true, 'ab', 'c'), \XcVm\Domain\User\UserRepository::credentialKey(true, 'a', 'bc'));
+	}
+
+	/**
+	 * A read of the streams or of the lines that fails is not "there are none":
+	 * the run fails and drops no entry. Taken for an empty table, it dropped
+	 * every stream's entry, and the player API left every stream out of every
+	 * line's lists until the next run (the database killed by the OOM killer).
+	 */
+	public function testAFailedReadDropsNoEntry(): void {
+		foreach (['streams/stream_1', 'streams/stream_2', 'lines/line_i_1', 'lines/line_t_aaaabbbbccccddddeeeeffff00001111'] as $rFile) {
+			touch($this->rDir . $rFile);
+		}
+
+		// There is no streams table: its read fails.
+		$rRun = $this->child(['do' => 'getChangedStreams']);
+		$this->assertTrue($rRun['failed'], $rRun['output']);
+		$this->assertSame(['changes' => [], 'delete' => []], $rRun['changed']);
+
+		unlink($this->rDir . 'cache/cache_engine_failed');
+		$this->rDb->exec('DROP TABLE `lines`');
+		$rRun = $this->child(['do' => 'getChangedLines']);
+		$this->assertTrue($rRun['failed'], $rRun['output']);
+		$this->assertSame(['changes' => [], 'delete_i' => [], 'delete_c' => [], 'delete_t' => []], $rRun['changed']);
+	}
+
+	public function testAStreamGoneFromTheDatabaseIsDropped(): void {
+		$this->rDb->exec(InstallSchema::table('streams'));
+		$this->rDb->exec(InstallSchema::table('streams_servers'));
+		$this->rDb->exec('INSERT INTO `streams` (`id`) VALUES (1)');
+		foreach (['stream_1', 'stream_9'] as $rFile) {
+			touch($this->rDir . 'streams/' . $rFile);
+		}
+
+		$rRun = $this->child(['do' => 'getChangedStreams']);
+
+		$this->assertFalse($rRun['failed'], $rRun['output']);
+		$this->assertSame([9], $rRun['changed']['delete']);
 	}
 }

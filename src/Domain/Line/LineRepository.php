@@ -32,8 +32,9 @@ class LineRepository {
 			return false;
 		}
 
-		LineService::deleteLinesSignal($rIDs);
 		$db->query('DELETE FROM `lines` WHERE `id` IN (' . implode(',', $rIDs) . ');');
+		// After the rows are gone, as in LineService::deleteLineById().
+		LineService::deleteLinesSignal($rIDs);
 		$db->query('DELETE FROM `lines_logs` WHERE `user_id` IN (' . implode(',', $rIDs) . ');');
 		$db->query('UPDATE `lines_activity` SET `user_id` = 0 WHERE `user_id` IN (' . implode(',', $rIDs) . ');');
 
