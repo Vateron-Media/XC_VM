@@ -79,6 +79,13 @@ This list is updated automatically from the repository's commit history
       </a>
     </td>
     <td align="center">
+      <a href="https://github.com/adrirosan">
+        <img src="https://images.weserv.nl/?url=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F123579578%3Fv%3D4&amp;w=160&amp;h=160&amp;fit=cover&amp;mask=circle&amp;maxage=7d" width="80" alt="adrirosan"/>
+        <br />
+        <sub><b>adrirosan</b></sub>
+      </a>
+    </td>
+    <td align="center">
       <a href="https://github.com/hserver71">
         <img src="https://images.weserv.nl/?url=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F218765060%3Fv%3D4&amp;w=160&amp;h=160&amp;fit=cover&amp;mask=circle&amp;maxage=7d" width="80" alt="hserver71"/>
         <br />
