@@ -285,4 +285,4 @@ jobs:
 
       - name: Run the agent's panel tests
         working-directory: .fanout
-        run: go test -count=1 ./internal/agent/runtime/
+        run: GOWORK=off go run ./internal/tests test -count=1 ./internal/agent/runtime/
