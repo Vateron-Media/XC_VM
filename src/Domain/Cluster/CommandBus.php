@@ -5,6 +5,7 @@ namespace XcVm\Domain\Cluster;
 use XcVm\Core\Cluster\Crypto\ClusterCrypto;
 use XcVm\Core\Cluster\Crypto\Enc;
 use XcVm\Core\Cluster\NodeCredentials;
+use XcVm\Core\Cluster\StrictQuery;
 use XcVm\Infrastructure\Database\DatabaseAware;
 
 /**
@@ -52,7 +53,7 @@ final class CommandBus {
 	/** Types that name what they run in a top-level `action`, never among their arguments. */
 	public const ACTION_TYPES = ['node.rpc', 'node.root'];
 
-	/** Tries at a free `seq` before enqueue() gives up. */
+	/** Transaction/write attempts before enqueue() gives up. */
 	public const ATTEMPTS = 8;
 
 	/** Largest result stored from an ack. */
@@ -81,8 +82,9 @@ final class CommandBus {
 	 * Sign and queue a command. Returns its cmd_id. An artefact grant the
 	 * command carries (`args.artefact`, ArtefactGrants) expires with it.
 	 * Throws when the extension refuses to sign it, and when no row could be
-	 * stored after ATTEMPTS tries (a concurrent enqueue taking the seq, or
-	 * the database refusing the write): nothing is then queued or woken.
+	 * stored after ATTEMPTS tries. A node's row serialises sequence allocation
+	 * and the insert in one transaction. An existing caller transaction keeps
+	 * ownership of its commit; a savepoint rolls back only this enqueue.
 	 *
 	 * @param array<string, mixed> $rArgs {action, …} for ACTION_TYPES
 	 */
@@ -98,106 +100,103 @@ final class CommandBus {
 			}
 			unset($rArgs['action']);
 		}
-		$rNode = NodeRegistry::byServer($rServerID);
-		if ($rNode === null) {
-			throw new \InvalidArgumentException('Server ' . $rServerID . ' is not an enrolled node');
-		}
-		$rNow = ClusterClock::now();
+		$rDb = self::db();
+		$rOwnTransaction = !$rDb->isInTransaction();
 		$rTtl ??= self::ttl($rType);
 		$rCmdID = bin2hex(random_bytes(16));
-		if (is_array($rArgs['artefact'] ?? null)) {
-			$rArgs['artefact']['exp'] = $rNow + $rTtl;
-		}
 		$rError = null;
-		// One enqueue per node at a time: a best-effort MariaDB user lock so two
-		// concurrent enqueues to the same node serialise instead of colliding on
-		// UNIQUE(server_id, seq). Never wait with a streaming request holding a
-		// connection: a busy lock uses the bounded retry loop below.
-		$rLocked = self::seqLock($rServerID);
-		try {
-			for ($rAttempt = 1; $rAttempt <= self::ATTEMPTS; $rAttempt++) {
-				self::db()->query('SELECT MAX(`seq`) AS `seq` FROM `cluster_commands` WHERE `server_id` = ?;', $rServerID);
-				$rSeq = max((int) (self::db()->get_row()['seq'] ?? 0), (int) $rNode['cmd_seq']) + 1;
+		for ($rAttempt = 1; $rAttempt <= self::ATTEMPTS; $rAttempt++) {
+			$rActive = false;
+			$rRetry = true;
+			$rStored = false;
+			try {
+				if ($rOwnTransaction) {
+					if (!$rDb->beginTransaction()) {
+						throw new \RuntimeException('Cannot start command enqueue transaction');
+					}
+				} else {
+					StrictQuery::orThrow($rDb, 'Cannot start command enqueue savepoint', 'SAVEPOINT xcvm_command_enqueue');
+				}
+				$rActive = true;
+				StrictQuery::orThrow($rDb, 'Cannot lock command node', 'SELECT * FROM `cluster_nodes` WHERE `server_id` = ? FOR UPDATE;', $rServerID);
+				$rNode = $rDb->get_raw_row();
+				if ($rNode === null) {
+					throw new \InvalidArgumentException('Server ' . $rServerID . ' is not an enrolled node');
+				}
+				// An outer transaction may already have an older consistent-read snapshot.
+				StrictQuery::orThrow($rDb, 'Cannot read command sequence', 'SELECT MAX(`seq`) AS `seq` FROM `cluster_commands` WHERE `server_id` = ?' . ($rOwnTransaction ? ';' : ' FOR UPDATE;'), $rServerID);
+				$rSeq = max((int) ($rDb->get_row()['seq'] ?? 0), (int) $rNode['cmd_seq']) + 1;
+				$rNow = ClusterClock::now();
+				if (is_array($rArgs['artefact'] ?? null)) {
+					$rArgs['artefact']['exp'] = $rNow + $rTtl;
+				}
 				$rDoc = (string) json_encode(self::envelope($rType, $rAction, [
 					'exp' => $rNow + $rTtl, 'iat' => $rNow, 'cmd_id' => $rCmdID, 'seq' => $rSeq,
 					'node_uuid' => (string) $rNode['node_uuid'], 'gen' => (int) $rNode['gen'], 'dedupe_key' => $rDedupeKey, 'args' => (object) $rArgs,
 				]), JSON_UNESCAPED_SLASHES);
+				$rRetry = false;
 				$rSig = $rCrypto->sign('cmd', $rDoc);
 				$rClass = $rCrypto->recordClass('cmd', $rDoc);
+				$rRetry = true;
 				if ($rDedupeKey !== null) {
 					// A newer desired state supersedes a command not yet acked. An
 					// acked one keeps its outcome (result()), but not the key, which
 					// UNIQUE(server_id, dedupe_key) would otherwise refuse this one.
-					self::db()->query("DELETE FROM `cluster_commands` WHERE `server_id` = ? AND `dedupe_key` = ? AND `state` <> 'acked';", $rServerID, $rDedupeKey);
-					self::db()->query("UPDATE `cluster_commands` SET `dedupe_key` = NULL WHERE `server_id` = ? AND `dedupe_key` = ? AND `state` = 'acked';", $rServerID, $rDedupeKey);
+					StrictQuery::orThrow($rDb, 'Cannot supersede command', "DELETE FROM `cluster_commands` WHERE `server_id` = ? AND `dedupe_key` = ? AND `state` <> 'acked';", $rServerID, $rDedupeKey);
+					StrictQuery::orThrow($rDb, 'Cannot release command dedupe key', "UPDATE `cluster_commands` SET `dedupe_key` = NULL WHERE `server_id` = ? AND `dedupe_key` = ? AND `state` = 'acked';", $rServerID, $rDedupeKey);
 				}
-				// The panel's Database answers a refused write (the unique seq or
-				// dedupe key a concurrent enqueue took, a lost connection) with
-				// false; another handle throws. Either way the row is not there.
-				try {
-					$rStored = self::db()->query(
-						'INSERT INTO `cluster_commands` (`server_id`, `seq`, `cmd_id`, `type`, `action`, `class`, `dedupe_key`, `payload`, `sig`, `state`, `created_at`, `exp`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);',
-						$rServerID,
-						$rSeq,
-						$rCmdID,
-						$rType,
-						$rAction !== null ? substr($rAction, 0, 32) : null,
-						$rClass === 'R' ? 'R' : 'G',
-						$rDedupeKey,
-						$rDoc,
-						$rSig,
-						'queued',
-						$rNow,
-						$rNow + $rTtl
-					) !== false;
-				} catch (\Throwable $rE) {
-					$rStored = false;
-					$rError = $rE;
-				}
-				if ($rStored) {
-					// No database lock across the bus wake-up (which may time out).
-					if ($rLocked) {
-						self::seqUnlock($rServerID);
-						$rLocked = false;
+				StrictQuery::orThrow($rDb, 'Cannot store command',
+					'INSERT INTO `cluster_commands` (`server_id`, `seq`, `cmd_id`, `type`, `action`, `class`, `dedupe_key`, `payload`, `sig`, `state`, `created_at`, `exp`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);',
+					$rServerID,
+					$rSeq,
+					$rCmdID,
+					$rType,
+					$rAction !== null ? substr($rAction, 0, 32) : null,
+					$rClass === 'R' ? 'R' : 'G',
+					$rDedupeKey,
+					$rDoc,
+					$rSig,
+					'queued',
+					$rNow,
+					$rNow + $rTtl
+				);
+				if ($rOwnTransaction) {
+					if (!$rDb->commit()) {
+						throw new \RuntimeException('Cannot commit command enqueue');
 					}
-					ClusterBus::wakeNode($rServerID);
-					return $rCmdID;
+				} else {
+					StrictQuery::orThrow($rDb, 'Cannot finish command enqueue savepoint', 'RELEASE SAVEPOINT xcvm_command_enqueue');
 				}
-				if ($rAttempt < self::ATTEMPTS) {
-					// A growing random pause (2-20ms × attempt) desynchronises
-					// concurrent enqueues racing the same seq.
-					usleep(random_int(2000, 20000) * $rAttempt);
+				$rActive = false;
+				$rStored = true;
+			} catch (\Throwable $rE) {
+				$rDeadlock = (int) $rE->getCode() === 40001 || $rDb->wasDeadlock();
+				$rError = $rDb->error() !== '' ? new \RuntimeException($rDb->error(), $rDeadlock ? 40001 : 0, $rE) : $rE;
+				if ($rActive) {
+					try {
+						if ($rOwnTransaction || $rDeadlock) {
+							$rDb->rollback();
+						} else {
+							StrictQuery::orThrow($rDb, 'Cannot roll back command enqueue savepoint', 'ROLLBACK TO SAVEPOINT xcvm_command_enqueue');
+							StrictQuery::orThrow($rDb, 'Cannot release command enqueue savepoint', 'RELEASE SAVEPOINT xcvm_command_enqueue');
+						}
+					} catch (\Throwable $rCleanupError) {
+						throw new \RuntimeException('Cannot roll back command enqueue: ' . $rCleanupError->getMessage(), $rDeadlock ? 40001 : 0, $rError);
+					}
+				}
+				if (!$rRetry || $rE instanceof \InvalidArgumentException || (!$rOwnTransaction && $rDeadlock)) {
+					throw $rError;
 				}
 			}
-			throw new \RuntimeException('Command ' . $rType . ' for server ' . $rServerID . ' not stored after ' . self::ATTEMPTS . ' tries', 0, $rError);
-		} finally {
-			// Signing/classification may throw before a write is attempted.
-			// Release on every exit, including those exceptions.
-			if ($rLocked) {
-				self::seqUnlock($rServerID);
+			if ($rStored) {
+				ClusterBus::wakeNode($rServerID);
+				return $rCmdID;
+			}
+			if ($rAttempt < self::ATTEMPTS) {
+				usleep(random_int(2000, 20000) * $rAttempt);
 			}
 		}
-	}
-
-	/**
-	 * One enqueue per node at a time. A best-effort MariaDB user lock, taken
-	 * before the attempt loop and released on every exit. If busy, the enqueue
-	 * runs unserialised on the bounded retry loop. MAIN only.
-	 */
-	private static function seqLock(int $rServerID): bool {
-		try {
-			self::db()->query("SELECT GET_LOCK(CONCAT(DATABASE(), '.cmd_seq_', ?), 0);", $rServerID);
-			return (string) self::db()->get_col() === '1';
-		} catch (\Throwable) {
-			return false;
-		}
-	}
-
-	private static function seqUnlock(int $rServerID): void {
-		try {
-			self::db()->query("SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.cmd_seq_', ?));", $rServerID);
-		} catch (\Throwable) {
-		}
+		throw new \RuntimeException('Command ' . $rType . ' for server ' . $rServerID . ' not stored after ' . self::ATTEMPTS . ' tries', 0, $rError);
 	}
 
 	/**

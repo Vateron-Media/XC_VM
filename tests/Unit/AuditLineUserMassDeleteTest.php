@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use XcVm\Core\Cluster\SignalDispatcher;
+use XcVm\Core\Cluster\SignalSink;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Domain\Line\LineRepository;
 use XcVm\Domain\Line\LineService;
@@ -110,6 +112,49 @@ final class AuditLineUserMassDeleteTest extends TestCase {
 
 		$this->assertSame([self::OFF, self::PAIRED], $this->lines());
 		$this->assertSame([self::ON], $this->closed());
+	}
+
+	/**
+	 * A deleted line's cache refresh is queued once its row is gone. Queued
+	 * before, the signals daemon could rebuild the line's entry from the row
+	 * still there, and the line would keep signing in from the cache.
+	 */
+	public function testTheCacheRefreshOfADeletedLineIsQueuedOnceItsRowIsGone(): void {
+		SettingsManager::set(['enable_cache' => 1, 'redis_handler' => 0, 'cluster_kill_on_line_disable' => 1]);
+		$rSink = new class (fn(): array => $this->lines()) implements SignalSink {
+			/** @var list<array{ids: list<int>, lines: list<int>}> each refresh queued, and the lines the panel held then */
+			public array $rQueued = [];
+
+			public function __construct(private \Closure $rLines) {
+			}
+
+			public function insert(array $rRows): bool {
+				foreach ($rRows as $rRow) {
+					$rIDs = json_decode((string) $rRow['custom_data'], true)['id'];
+					$this->rQueued[] = ['ids' => array_map('intval', (array) $rIDs), 'lines' => ($this->rLines)()];
+				}
+				return true;
+			}
+
+			public function pending(int $rServerID, string $rCustomData): bool {
+				return false;
+			}
+		};
+		SignalDispatcher::useSink($rSink);
+		try {
+			LineService::deleteLineById(self::OFF);
+			LineRepository::deleteMany([self::ON]);
+		} finally {
+			SignalDispatcher::useSink(null);
+		}
+
+		foreach ([self::OFF, self::ON] as $rDeleted) {
+			$rRefreshes = array_filter($rSink->rQueued, static fn(array $rQueued): bool => in_array($rDeleted, $rQueued['ids'], true));
+			$this->assertNotEmpty($rRefreshes, 'line ' . $rDeleted . ' is refreshed');
+			foreach ($rRefreshes as $rQueued) {
+				$this->assertNotContains($rDeleted, $rQueued['lines'], 'the refresh of line ' . $rDeleted . ' was queued with its row still there');
+			}
+		}
 	}
 
 	// ── the administrator's tools that remove every trial ───────────

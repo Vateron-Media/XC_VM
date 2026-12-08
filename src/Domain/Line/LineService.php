@@ -488,8 +488,10 @@ class LineService {
 			return false;
 		}
 
-		self::deleteLineSignal($rID);
 		$db->query('DELETE FROM `lines` WHERE `id` = ?;', $rID);
+		// After the row is gone: queued before, the cache could rebuild the
+		// line's entry from the row still there and keep it signing in.
+		self::deleteLineSignal($rID);
 		$db->query('DELETE FROM `lines_logs` WHERE `user_id` = ?;', $rID);
 		$db->query('UPDATE `lines_activity` SET `user_id` = 0 WHERE `user_id` = ?;', $rID);
 
