@@ -35,6 +35,8 @@ class CacheEngineCronJob implements CommandInterface {
 
 	private $rUpdateIDs = [];
 
+	private ?string $rRunID = null;
+
 	public function getName(): string {
 		return 'cron:cache_engine';
 	}
@@ -50,6 +52,12 @@ class CacheEngineCronJob implements CommandInterface {
 		if (!self::ensureDirectories([CACHE_TMP_PATH, STREAMS_TMP_PATH, LINES_TMP_PATH, SERIES_TMP_PATH])) {
 			return 1;
 		}
+		$rRunID = getenv('XCVM_CACHE_RUN_ID');
+		if ($rRunID !== false && !preg_match('/^[a-f0-9]{32}$/D', $rRunID)) {
+			echo 'Invalid cache run id.' . "\n";
+			return 1;
+		}
+		$this->rRunID = $rRunID !== false ? $rRunID : null;
 
 		register_shutdown_function([$this, 'shutdown']);
 
@@ -224,12 +232,7 @@ class CacheEngineCronJob implements CommandInterface {
 						break;
 					default:
 						$cacheInitTime = $rSeriesCategories = [];
-						// A scheduled run (no argument) is judged on the dashboard; a forced one is not.
-						if ($rType === null) {
-							CacheRunState::started(CACHE_TMP_PATH);
-						} else {
-							@unlink(CACHE_TMP_PATH . CacheRunState::FAILED);
-						}
+						$this->rRunID = CacheRunState::started(CACHE_TMP_PATH, $rType === null);
 						$db->query('SELECT `series_id`, MAX(`streams`.`added`) AS `last_modified` FROM `streams_episodes` LEFT JOIN `streams` ON `streams`.`id` = `streams_episodes`.`stream_id` GROUP BY `series_id`;');
 						foreach ($db->get_rows() as $rRow) {
 							$cacheInitTime[$rRow['series_id']] = $rRow['last_modified'];
@@ -325,6 +328,7 @@ class CacheEngineCronJob implements CommandInterface {
 						$cacheDataKey[] = PHP_BIN . ' ' . MAIN_HOME . 'console.php cron:cache_engine "groups"';
 						$cacheDataKey[] = PHP_BIN . ' ' . MAIN_HOME . 'console.php cron:cache_engine "lines_per_ip"';
 						$cacheDataKey[] = PHP_BIN . ' ' . MAIN_HOME . 'console.php cron:cache_engine "theft_detection"';
+						$cacheDataKey = array_map(fn(string $rCommand): string => 'XCVM_CACHE_RUN_ID=' . escapeshellarg($this->rRunID) . ' ' . $rCommand, $cacheDataKey);
 						$cacheMetadataKey = new Multithread($cacheDataKey, $this->rThreadCount);
 						$cacheMetadataKey->run();
 						unset($cacheDataKey);
@@ -355,7 +359,7 @@ class CacheEngineCronJob implements CommandInterface {
 						foreach ($rSeriesEpisodes as $rSeriesID => $rSeasons) {
 							$this->write(SERIES_TMP_PATH . 'episodes_' . $rSeriesID, igbinary_serialize($rSeasons));
 						}
-						$rFailed = file_exists(CACHE_TMP_PATH . CacheRunState::FAILED);
+						$rFailed = file_exists(CacheRunState::failurePath(CACHE_TMP_PATH, $this->rRunID));
 						if ($rFailed) {
 							echo 'A cache worker could not read the database or write a cache file; keeping the entries it did not rewrite.' . "\n";
 						}
@@ -394,7 +398,7 @@ class CacheEngineCronJob implements CommandInterface {
 								}
 							}
 						}
-						$this->finishRun($rFailed, $rStartTime);
+						$this->finishRun($rFailed, $rStartTime, $rType === null);
 						break;
 				}
 			} else {
@@ -816,7 +820,7 @@ class CacheEngineCronJob implements CommandInterface {
 	 * a file) leaves last_cache where the last good run put it, so the Cache page
 	 * does not show a fresh time over a stale cache, and says so in Panel Logs.
 	 */
-	private function finishRun(bool $rFailed, int $rStartTime): void {
+	private function finishRun(bool $rFailed, int $rStartTime, bool $rScheduled = true): void {
 		global $db;
 		if ($rFailed) {
 			FileLogger::log('cron', 'A cache engine run failed: a worker could not read the database or write a cache file', 'cron:cache_engine');
@@ -824,15 +828,15 @@ class CacheEngineCronJob implements CommandInterface {
 			echo 'Cache updated!' . "\n";
 		}
 		$this->write(CACHE_TMP_PATH . 'cache_complete', (string) time());
-		CacheRunState::finished(CACHE_TMP_PATH, $rFailed);
+		CacheRunState::finished(CACHE_TMP_PATH, $rFailed, $this->rRunID, $rScheduled);
 		if (!$rFailed) {
 			$db->query('UPDATE `settings` SET `last_cache` = ?, `last_cache_taken` = ?;', time(), time() - $rStartTime);
 		}
 	}
 
-	/** Tell the parent run a worker's database read or file write failed (CacheRunState::FAILED). */
+	/** Tell only this worker's parent that a database read or file write failed. */
 	private function markFailed(): void {
-		@touch(CACHE_TMP_PATH . CacheRunState::FAILED);
+		@touch(CacheRunState::failurePath(CACHE_TMP_PATH, $this->rRunID));
 	}
 
 	public function shutdown(): void {

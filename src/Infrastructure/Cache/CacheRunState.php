@@ -9,8 +9,8 @@ namespace XcVm\Infrastructure\Cache;
  *
  * A run that starts while the previous one never finished (killed by the next
  * run, a restart, an update) or ended failed leaves STALLED until a run
- * finishes cleanly; FAILED is the run in progress' own: a worker could not read
- * the database or write a cache file.
+ * finishes cleanly. Workers use FAILED.<run id>; only the scheduled coordinator
+ * publishes their outcome to FAILED, which the dashboard reads.
  *
  * @package XC_VM_Infrastructure_Cache
  */
@@ -21,17 +21,34 @@ class CacheRunState {
 
 	public const STALLED = 'cache_engine_stalled';
 
-	/** A scheduled run starts: the last one did not finish cleanly when its marker is still there. */
-	public static function started(string $rDir): void {
-		@touch($rDir . (is_file($rDir . self::UNFINISHED) || is_file($rDir . self::FAILED) ? self::STALLED : self::UNFINISHED));
-		@unlink($rDir . self::FAILED);
+	/** Give each full run its own worker marker; only scheduled runs change the dashboard's trail. */
+	public static function started(string $rDir, bool $rScheduled = true): string {
+		$rID = bin2hex(random_bytes(16));
+		if ($rScheduled) {
+			@touch($rDir . (is_file($rDir . self::UNFINISHED) || is_file($rDir . self::FAILED) ? self::STALLED : self::UNFINISHED));
+			@unlink($rDir . self::FAILED);
+		}
+		return $rID;
 	}
 
-	/** A run ends: a clean one clears the trail, a failed one leaves it. */
-	public static function finished(string $rDir, bool $rFailed): void {
-		if (!$rFailed) {
-			@unlink($rDir . self::UNFINISHED);
-			@unlink($rDir . self::STALLED);
+	/** A standalone worker without a coordinator keeps the legacy marker. */
+	public static function failurePath(string $rDir, ?string $rRunID = null): string {
+		return $rDir . self::FAILED . ($rRunID !== null ? '.' . $rRunID : '');
+	}
+
+	/** Publish scheduled health and remove only this coordinator's worker marker. */
+	public static function finished(string $rDir, bool $rFailed, ?string $rRunID = null, bool $rScheduled = true): void {
+		if ($rScheduled) {
+			if ($rFailed) {
+				@touch($rDir . self::FAILED);
+			} else {
+				@unlink($rDir . self::FAILED);
+				@unlink($rDir . self::UNFINISHED);
+				@unlink($rDir . self::STALLED);
+			}
+		}
+		if ($rRunID !== null) {
+			@unlink(self::failurePath($rDir, $rRunID));
 		}
 	}
 

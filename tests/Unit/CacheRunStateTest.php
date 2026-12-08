@@ -60,4 +60,28 @@ final class CacheRunStateTest extends TestCase {
 		CacheRunState::clear($this->rDir);
 		$this->assertSame(['failed' => false, 'stalled' => false], $this->state());
 	}
+
+	public function testAForcedRunPreservesTheScheduledFailure(): void {
+		$rScheduled = CacheRunState::started($this->rDir);
+		touch(CacheRunState::failurePath($this->rDir, $rScheduled));
+		CacheRunState::finished($this->rDir, true, $rScheduled);
+		$rForced = CacheRunState::started($this->rDir, false);
+		$this->assertSame(['failed' => true, 'stalled' => false], $this->state());
+		CacheRunState::finished($this->rDir, false, $rForced, false);
+		$this->assertSame(['failed' => true, 'stalled' => false], $this->state());
+		$this->assertFileExists($this->rDir . CacheRunState::UNFINISHED);
+		$this->assertFileDoesNotExist(CacheRunState::failurePath($this->rDir, $rScheduled));
+		$this->assertFileDoesNotExist(CacheRunState::failurePath($this->rDir, $rForced));
+	}
+
+	public function testAnAbandonedWorkerMarkerCannotFailTheNextRun(): void {
+		$rAbandoned = CacheRunState::started($this->rDir);
+		touch(CacheRunState::failurePath($this->rDir, $rAbandoned));
+		$rNext = CacheRunState::started($this->rDir);
+		$this->assertNotSame($rAbandoned, $rNext);
+		$this->assertTrue($this->state()['stalled'], 'an unfinished scheduled run is still reported');
+		$this->assertFileDoesNotExist(CacheRunState::failurePath($this->rDir, $rNext));
+		CacheRunState::finished($this->rDir, false, $rNext);
+		$this->assertSame(['failed' => false, 'stalled' => false], $this->state());
+	}
 }
