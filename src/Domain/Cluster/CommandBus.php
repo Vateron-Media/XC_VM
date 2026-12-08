@@ -405,17 +405,44 @@ final class CommandBus {
 	 * the node was handed keeps its row a day past its exp: root runs a
 	 * command up to 300 s past it (RootPin::verify), and MAIN revokes the
 	 * node's grant on that ack alone (DbCredentials::acked). pending() stops
-	 * handing it out at exp.
+	 * handing it out at exp. Own transactions keep each node's batch short.
 	 */
 	public static function prune(): void {
+		$rDb = self::db();
+		if ($rDb->isInTransaction()) {
+			throw new \LogicException('Command pruning requires its own transactions');
+		}
 		$rNow = ClusterClock::now();
-		self::db()->query(
-			"DELETE FROM `cluster_commands` WHERE (`exp` <= ? AND `state` IN ('queued', 'delivered') AND NOT (`state` = 'delivered' AND `type` = 'node.root' AND `action` = ? AND `exp` > ?)) OR (`acked_at` IS NOT NULL AND `acked_at` < ?);",
-			$rNow,
-			NodeCredentials::STRIP,
-			$rNow - 86400,
-			$rNow - 86400
-		);
+		$rWhere = "(`exp` <= ? AND `state` IN ('queued', 'delivered') AND NOT (`state` = 'delivered' AND `type` = 'node.root' AND `action` = ? AND `exp` > ?)) OR (`acked_at` IS NOT NULL AND `acked_at` < ?)";
+		$rArgs = [$rNow, NodeCredentials::STRIP, $rNow - 86400, $rNow - 86400];
+		$rAfter = 0;
+		do {
+			// Discover without locks; deleting by the retention predicate locks its whole scan.
+			StrictQuery::orThrow($rDb, 'Cannot find expired commands', 'SELECT `id`, `server_id` FROM `cluster_commands` WHERE `id` > ? AND (' . $rWhere . ') ORDER BY `id` LIMIT 200;', $rAfter, ...$rArgs);
+			$rRows = $rDb->get_raw_rows();
+			$rNodes = [];
+			foreach ($rRows as $rRow) {
+				$rNodes[(int) $rRow['server_id']][] = (int) $rRow['id'];
+				$rAfter = (int) $rRow['id'];
+			}
+			foreach ($rNodes as $rServerID => $rIDs) {
+				if (!$rDb->beginTransaction()) {
+					throw new \RuntimeException('Cannot start command pruning transaction');
+				}
+				try {
+					// As enqueue(): node first, command rows second, so neither holds what the other needs.
+					StrictQuery::orThrow($rDb, 'Cannot lock command pruning node', 'SELECT `server_id` FROM `cluster_nodes` WHERE `server_id` = ? FOR UPDATE;', $rServerID);
+					// Force primary-key lookups and recheck retention after waiting for the node.
+					StrictQuery::orThrow($rDb, 'Cannot prune commands', 'DELETE c FROM `cluster_commands` AS c FORCE INDEX (`PRIMARY`) WHERE `id` IN (' . implode(',', $rIDs) . ') AND (' . $rWhere . ');', ...$rArgs);
+					if (!$rDb->commit()) {
+						throw new \RuntimeException('Cannot commit command pruning');
+					}
+				} catch (\Throwable $rE) {
+					$rDb->rollback();
+					throw $rE;
+				}
+			}
+		} while ($rRows !== []);
 	}
 
 	private static function ttl(string $rType): int {
