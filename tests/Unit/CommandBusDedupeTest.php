@@ -64,4 +64,28 @@ final class CommandBusDedupeTest extends TestCase {
 		$rFourth = CommandBus::enqueue($this->rCrypto, self::SID, 'conn.drop', ['uuid' => 'v1'], 'config.changed');
 		$this->assertSame([[$rFirst, 'acked', null], [$rFourth, 'queued', 'config.changed']], $this->rows());
 	}
+
+	public function testEnqueueUsesLatestSequenceWithoutCommittingTheCallersTransaction(): void {
+		$rOther = new TestDb($this->rDb->schema());
+		$this->rDb->beginTransaction();
+		try {
+			$this->rDb->query('SELECT MAX(`seq`) FROM `cluster_commands` WHERE `server_id` = ?;', self::SID);
+			DatabaseFactory::set($rOther);
+			$rFirst = CommandBus::enqueue($this->rCrypto, self::SID, 'conn.close', ['uuid' => 'first', 'remove' => false]);
+			DatabaseFactory::set($this->rDb);
+			$rSecond = CommandBus::enqueue($this->rCrypto, self::SID, 'conn.close', ['uuid' => 'second', 'remove' => false]);
+			$rCommands = array_map(static fn(array $rRow): array => json_decode($rRow['doc'], true), CommandBus::pending(self::SID, 0));
+			$this->assertSame([2], array_column($rCommands, 'seq'), 'the caller sees its own write, still on its original snapshot');
+			$this->assertSame([$rSecond], array_column($rCommands, 'cmd_id'));
+			$this->assertTrue($this->rDb->isInTransaction());
+			$this->rDb->rollback();
+			DatabaseFactory::set($rOther);
+			$this->assertSame([$rFirst], array_map(static fn(array $rRow): string => json_decode($rRow['doc'], true)['cmd_id'], CommandBus::pending(self::SID, 0)));
+		} finally {
+			if ($this->rDb->isInTransaction()) {
+				$this->rDb->rollback();
+			}
+			DatabaseFactory::set($this->rDb);
+		}
+	}
 }

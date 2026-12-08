@@ -1,5 +1,6 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Database\DatabaseHandler;
@@ -69,15 +70,13 @@ final class CommandBusEnqueueTest extends TestCase {
 		return array_map(static fn(array $rRow): array => [(int) $rRow['seq'], (string) $rRow['cmd_id'], (string) $rRow['type']], $this->rInner->get_rows());
 	}
 
-	/** A concurrent enqueue takes the seq: the write answers false, and the next try takes the one after. */
-	public function testARefusedWriteIsRetriedWithAFreshSeq(): void {
-		$this->rDb->rRace = function (): void {
-			$this->rInner->query("INSERT INTO `cluster_commands` (`server_id`, `seq`, `cmd_id`, `type`, `class`, `payload`, `sig`, `state`, `created_at`, `exp`) VALUES (?, 1, 'other', 'conn.drop', 'R', '{}', '', 'queued', 0, 1800000600)", self::SID);
-		};
+	/** A transient refused write is retried in a fresh transaction. */
+	public function testARefusedWriteIsRetried(): void {
+		$this->rDb->rRefuseNext = 1;
 		$rCmdID = CommandBus::enqueue($this->rCrypto, self::SID, 'conn.drop', ['uuid' => 'v1']);
-		$this->assertSame([[1, 'other', 'conn.drop'], [2, $rCmdID, 'conn.drop']], $this->rows());
+		$this->assertSame([[1, $rCmdID, 'conn.drop']], $this->rows());
 		$this->assertSame([2, 1], [$this->rDb->rInserts, $this->rDb->rRefused], 'the first try was refused, the second stored');
-		$this->assertSame(2, json_decode(CommandBus::pending(self::SID, 1)[0]['doc'], true)['seq'], 'the signed seq is the stored one');
+		$this->assertSame(1, json_decode(CommandBus::pending(self::SID, 0)[0]['doc'], true)['seq'], 'the signed seq is the stored one');
 	}
 
 	/** A write that keeps being refused: no cmd_id for a row that is not there, and the route says so. */
@@ -100,29 +99,110 @@ final class CommandBusEnqueueTest extends TestCase {
 	/** A handle that throws instead (TestDb, PDO in exception mode) is retried the same way. */
 	public function testAThrowingWriteIsRetriedToo(): void {
 		$this->rDb->rThrow = true;
-		$this->rDb->rRace = function (): void {
-			$this->rInner->query("INSERT INTO `cluster_commands` (`server_id`, `seq`, `cmd_id`, `type`, `class`, `payload`, `sig`, `state`, `created_at`, `exp`) VALUES (?, 1, 'other', 'conn.drop', 'R', '{}', '', 'queued', 0, 1800000600)", self::SID);
-		};
+		$this->rDb->rRefuseNext = 1;
 		$rCmdID = CommandBus::enqueue($this->rCrypto, self::SID, 'conn.drop', ['uuid' => 'v1']);
-		$this->assertSame([[1, 'other', 'conn.drop'], [2, $rCmdID, 'conn.drop']], $this->rows());
+		$this->assertSame([[1, $rCmdID, 'conn.drop']], $this->rows());
+		$this->assertSame(2, $this->rDb->rInserts);
 	}
 
-	/** A refused signature must not strand the node lock on a long-lived handle. */
-	public function testSigningFailureReleasesTheSequenceLock(): void {
+	public static function transactions(): array {
+		return ['own transaction' => [false], 'caller transaction' => [true]];
+	}
+
+	#[DataProvider('transactions')]
+	public function testFailedReplacementKeepsThePreviousCommand(bool $rOuter): void {
+		$rFirst = CommandBus::enqueue($this->rCrypto, self::SID, 'conn.drop', ['uuid' => 'v1'], 'drop:v1');
+		$rOther = new TestDb($this->rInner->schema());
+		if ($rOuter) {
+			$this->rDb->beginTransaction();
+			NodeRegistry::update(self::SID, ['last_seen_at' => 42]);
+		}
+		try {
+			$this->rDb->rRefuseAll = true;
+			try {
+				CommandBus::enqueue($this->rCrypto, self::SID, 'conn.drop', ['uuid' => 'v1'], 'drop:v1');
+				$this->fail('the replacement must fail');
+			} catch (\RuntimeException $rError) {
+				$this->assertStringContainsString('not stored after 8 tries', $rError->getMessage());
+			}
+			$this->assertSame([true, $rOuter], [CommandBus::waiting(self::SID, 'drop:v1'), $this->rDb->isInTransaction()]);
+			$this->assertSame([[$rFirst, 'conn.drop']], array_map(static fn(array $rRow): array => [json_decode($rRow['doc'], true)['cmd_id'], json_decode($rRow['doc'], true)['type']], CommandBus::pending(self::SID, 0)));
+			if ($rOuter) {
+				DatabaseFactory::set($rOther);
+				$this->assertNotSame(42, (int) NodeRegistry::byServer(self::SID)['last_seen_at'], 'the caller was not committed');
+				$this->rDb->commit();
+				$this->assertSame(42, (int) NodeRegistry::byServer(self::SID)['last_seen_at'], 'earlier caller work survives the failed enqueue');
+			}
+		} finally {
+			if ($this->rDb->isInTransaction()) {
+				$this->rDb->rollback();
+			}
+			DatabaseFactory::set($this->rDb);
+		}
+	}
+
+	#[DataProvider('transactions')]
+	public function testDeadlockRetriesOnlyAnOwnedTransaction(bool $rOuter): void {
+		$this->rDb->rDeadlockNext = true;
+		if ($rOuter) {
+			$this->rDb->beginTransaction();
+			NodeRegistry::update(self::SID, ['last_seen_at' => 42]);
+		}
+		try {
+			$rCmdID = CommandBus::enqueue($this->rCrypto, self::SID, 'conn.drop', ['uuid' => 'v1']);
+			$this->assertFalse($rOuter, 'a deadlocked caller must retry its whole transaction');
+			$this->assertSame([[1, $rCmdID, 'conn.drop']], $this->rows());
+			$this->assertSame(2, $this->rDb->rInserts);
+		} catch (\RuntimeException $rError) {
+			$this->assertTrue($rOuter);
+			$this->assertSame(40001, $rError->getCode());
+			$this->assertSame(1, $this->rDb->rInserts);
+			$this->assertSame([], $this->rows());
+			$this->assertNotSame(42, (int) NodeRegistry::byServer(self::SID)['last_seen_at']);
+		}
+		$this->assertFalse($this->rDb->isInTransaction());
+	}
+
+	public function testARefusedCommitDoesNotPublishTheFailedAttempt(): void {
+		$this->rDb->rRefuseCommit = true;
+		$rCmdID = CommandBus::enqueue($this->rCrypto, self::SID, 'conn.drop', ['uuid' => 'v1']);
+		$this->assertSame([[1, $rCmdID, 'conn.drop']], $this->rows());
+		$this->assertSame(2, $this->rDb->rInserts);
+		$this->assertFalse($this->rDb->isInTransaction());
+	}
+
+	public function testARefusedNodeLockNeverWritesACommand(): void {
+		$this->rDb->rRefuseLock = true;
+		try {
+			CommandBus::enqueue($this->rCrypto, self::SID, 'conn.drop', ['uuid' => 'v1']);
+			$this->fail('an enqueue without the node lock must fail');
+		} catch (\RuntimeException $rError) {
+			$this->assertSame('refused node lock', $rError->getPrevious()->getMessage());
+		}
+		$this->assertSame(0, $this->rDb->rInserts);
+		$this->assertSame([], $this->rows());
+		$this->assertFalse($this->rDb->isInTransaction());
+	}
+
+	/** A refused signature must not strand the row lock or an open transaction. */
+	public function testSigningFailureReleasesTheNodeRow(): void {
 		DatabaseFactory::set($this->rInner);
 		$this->rCrypto->rRefuseSign = 'CLOCK';
 		try {
 			CommandBus::enqueue($this->rCrypto, self::SID, 'stream.start', ['stream_id' => 1]);
 			$this->fail('signing should be refused');
 		} catch (\XcVm\Core\Cluster\Crypto\ClusterRefusedException $rE) {
-			$this->rInner->query("SELECT IS_FREE_LOCK(CONCAT(DATABASE(), '.cmd_seq_', ?));", self::SID);
-			$this->assertSame('1', (string) $this->rInner->get_col());
+			$this->assertFalse($this->rInner->isInTransaction());
+			$rOther = new TestDb($this->rInner->schema());
+			$rOther->beginTransaction();
+			$this->assertTrue($rOther->query('SELECT `server_id` FROM `cluster_nodes` WHERE `server_id` = ? FOR UPDATE NOWAIT;', self::SID));
+			$rOther->rollback();
 		}
 		$this->assertSame([], $this->rows());
 	}
 
 	/** Another worker's sequence lock must not add a two-second wait to playback. */
-	public function testBusySequenceLockDoesNotBlockEnqueue(): void {
+	public function testLegacySequenceLockDoesNotBlockEnqueue(): void {
 		DatabaseFactory::set($this->rInner);
 		$this->rInner->query("SELECT CONCAT(DATABASE(), '.cmd_seq_', ?);", self::SID);
 		$rLock = $this->rInner->get_col();
@@ -147,14 +227,18 @@ final class CommandBusEnqueueTest extends TestCase {
 
 	/**
 	 * Database's contract over a TestDb: a statement that fails answers false
-	 * (it never throws), or, with rThrow, throws as TestDb does. rRace runs
-	 * once, just before the first INSERT into cluster_commands; rRefuseAll
-	 * refuses every one.
+	 * (it never throws), or, with rThrow, throws as TestDb does. rRefuseNext
+	 * refuses that many INSERTs; rRefuseAll refuses every one.
 	 */
 	private static function falseDb(TestDb $rInner): DatabaseHandler {
 		return new class ($rInner) extends DatabaseHandler {
-			/** @var (callable(): void)|null */
-			public $rRace = null;
+			public int $rRefuseNext = 0;
+
+			public bool $rDeadlockNext = false;
+
+			public bool $rRefuseCommit = false;
+
+			public bool $rRefuseLock = false;
 
 			public bool $rRefuseAll = false;
 
@@ -168,21 +252,57 @@ final class CommandBusEnqueueTest extends TestCase {
 				// No parent constructor: it would connect to MySQL.
 			}
 
+			public function beginTransaction() {
+				return $this->rInner->beginTransaction();
+			}
+
+			public function commit() {
+				if ($this->rRefuseCommit) {
+					$this->rRefuseCommit = false;
+					return false;
+				}
+				return $this->rInner->commit();
+			}
+
+			public function rollback() {
+				return $this->rInner->rollback();
+			}
+
+			public function isInTransaction() {
+				return $this->rInner->isInTransaction();
+			}
+
 			public function query($query, ...$args): bool {
+				$this->lastError = '';
+				$this->lastErrorCode = '';
+				if ($this->rRefuseLock && str_starts_with($query, 'SELECT * FROM `cluster_nodes`') && str_contains($query, 'FOR UPDATE')) {
+					$this->lastError = 'refused node lock';
+					return false;
+				}
 				if (str_starts_with($query, 'INSERT INTO `cluster_commands`')) {
 					$this->rInserts++;
-					if ($this->rRace !== null) {
-						($this->rRace)();
-						$this->rRace = null;
+					if ($this->rDeadlockNext) {
+						$this->rDeadlockNext = false;
+						$this->rInner->rollback(); // InnoDB rolls back the whole deadlocked transaction.
+						$this->lastError = 'Deadlock found when trying to get lock';
+						$this->lastErrorCode = '40001';
+						return false;
 					}
-					if ($this->rRefuseAll) {
+					if ($this->rRefuseAll || $this->rRefuseNext > 0) {
+						$this->rRefuseNext = max(0, $this->rRefuseNext - 1);
 						$this->rRefused++;
+						$this->lastError = 'refused command INSERT';
+						if ($this->rThrow) {
+							throw new \PDOException($this->lastError);
+						}
 						return false;
 					}
 				}
 				try {
 					return $this->rInner->query($query, ...$args);
 				} catch (\PDOException $rE) {
+					$this->lastError = $rE->getMessage();
+					$this->lastErrorCode = (string) $rE->getCode();
 					if ($this->rThrow) {
 						throw $rE;
 					}
