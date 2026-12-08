@@ -232,12 +232,13 @@ class DelayCommand implements CommandInterface {
 		shell_exec('find ' . DELAY_PATH . intval($rStreamID) . '_*' . ' -type f -cmin +' . $rDelayDuration . ' -delete');
 	}
 
-	private function deleteSegments($rStreamID, $rSequence): void {
-		if (file_exists(STREAMS_PATH . $rStreamID . '_' . $rSequence . '.ts')) {
-			unlink(STREAMS_PATH . $rStreamID . '_' . $rSequence . '.ts');
-		}
-		if (file_exists(STREAMS_PATH . $rStreamID . '_' . $rSequence . '.ts.enc')) {
-			unlink(STREAMS_PATH . $rStreamID . '_' . $rSequence . '.ts.enc');
+	private function deleteSegments(int $rStreamID, int $rSequence): void {
+		// A playlist can advance by several segments between passes.
+		foreach (glob(STREAMS_PATH . $rStreamID . '_*.ts*', GLOB_NOSORT) ?: [] as $rFile) {
+			if (preg_match('/^' . $rStreamID . '_(\d+)\.ts(?:\.enc)?$/D', basename($rFile), $rMatch)
+				&& (int) $rMatch[1] <= $rSequence && is_file($rFile)) {
+				@unlink($rFile);
+			}
 		}
 	}
 
