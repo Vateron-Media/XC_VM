@@ -145,7 +145,9 @@ final class CommandBus {
 					StrictQuery::orThrow($rDb, 'Cannot supersede command', "DELETE FROM `cluster_commands` WHERE `server_id` = ? AND `dedupe_key` = ? AND `state` <> 'acked';", $rServerID, $rDedupeKey);
 					StrictQuery::orThrow($rDb, 'Cannot release command dedupe key', "UPDATE `cluster_commands` SET `dedupe_key` = NULL WHERE `server_id` = ? AND `dedupe_key` = ? AND `state` = 'acked';", $rServerID, $rDedupeKey);
 				}
-				StrictQuery::orThrow($rDb, 'Cannot store command',
+				StrictQuery::orThrow(
+					$rDb,
+					'Cannot store command',
 					'INSERT INTO `cluster_commands` (`server_id`, `seq`, `cmd_id`, `type`, `action`, `class`, `dedupe_key`, `payload`, `sig`, `state`, `created_at`, `exp`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);',
 					$rServerID,
 					$rSeq,

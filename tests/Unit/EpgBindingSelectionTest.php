@@ -36,6 +36,7 @@ final class EpgBindingSelectionTest extends TestCase {
 
 	public function testUnknownIdIsNotSilentlyRematched(): void {
 		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage("EPG entry 'rtl.typo' in source 'Germany' is unavailable. Remove it or select an available entry before saving.");
 		EpgBindingSelection::validate('[{"source":1,"channel":"rtl.typo"}]', $this->sources());
 	}
 

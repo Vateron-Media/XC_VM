@@ -536,7 +536,6 @@ LayoutRenderer::renderFooter('admin');
         if (!$) {
             return;
         }
-        var errText = <?= json_encode($language::get('error_occured')); ?>;
         var isImport = <?= $rIsImport ? 'true' : 'false'; ?>;
 
         function esc(s) {
@@ -1188,11 +1187,11 @@ LayoutRenderer::renderFooter('admin');
         document.getElementById('stream-form').addEventListener('submit', function(e) {
             e.preventDefault();
             if (!isImport && !document.getElementById('stream_display_name').value.trim()) {
-                xcToast(errText, 'error');
+                xcToast(<?= json_encode($language::get('stream_save_error_name')); ?>, 'error');
                 return;
             }
             if (isImport && !document.getElementById('m3u_file').value) {
-                xcToast(errText, 'error');
+                xcToast(<?= json_encode($language::get('stream_save_error_file')); ?>, 'error');
                 return;
             }
             document.getElementById('server_tree_data').value = JSON.stringify($('#server_tree').jstree(true).get_json('source', {
@@ -1237,10 +1236,11 @@ LayoutRenderer::renderFooter('admin');
                         dt = JSON.parse(txt);
                     } catch (err) {
                         dt = {
-                            result: false
+                            result: false,
+                            message: <?= json_encode($language::get('stream_save_error_response')); ?>
                         };
                     }
-                    if (dt && dt.result !== false) {
+                    if (dt && dt.result === true) {
                         if (window.parent !== window) {
                             window.parent.postMessage('xcModalSaved', '*');
                         } else {
@@ -1250,12 +1250,12 @@ LayoutRenderer::renderFooter('admin');
                     }
                     btn.disabled = false;
                     evaluateDirectSource();
-                    xcToast((dt && dt.message) || errText, 'error');
+                    xcToast((dt && dt.message) || <?= json_encode($language::get('stream_save_error_response')); ?>, 'error');
                 })
                 .catch(function() {
                     btn.disabled = false;
                     evaluateDirectSource();
-                    xcToast(errText, 'error');
+                    xcToast(<?= json_encode($language::get('stream_save_error_network')); ?>, 'error');
                 });
         });
     })();

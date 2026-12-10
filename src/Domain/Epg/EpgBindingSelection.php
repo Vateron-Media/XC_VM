@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace XcVm\Domain\Epg;
 
 use InvalidArgumentException;
+use XcVm\Core\Localization\Translator;
 
 /**
  * Ordered, explicit EPG entries picked from the panel's own XMLTV sources.
@@ -21,34 +22,34 @@ final class EpgBindingSelection {
 	 */
 	public static function validate(string $json, array $sources): array {
 		if (strlen($json) > 16384) {
-			throw new InvalidArgumentException('EPG selection is too large.');
+			throw new InvalidArgumentException(Translator::get('epg_pick_error_size'));
 		}
 		$items = json_decode($json, true);
 		if (!is_array($items) || !$items || count($items) > 20 || !array_is_list($items)) {
-			throw new InvalidArgumentException('Select between one and twenty EPG entries.');
+			throw new InvalidArgumentException(Translator::get('epg_pick_error_count'));
 		}
 		$result = [];
 		$seen = [];
 		foreach ($items as $item) {
 			if (!is_array($item)) {
-				throw new InvalidArgumentException('Invalid EPG entry.');
+				throw new InvalidArgumentException(Translator::get('epg_pick_error_entry'));
 			}
 			$id = (int) ($item['source'] ?? 0);
 			$channel = (string) ($item['channel'] ?? '');
 			$source = $sources[$id] ?? [];
 			$catalog = json_decode((string) ($source['data'] ?? ''), true) ?: [];
 			if (empty($source['epg_file']) || EpgMerge::config($source) || !isset($catalog[$channel]) || strlen($channel) > 50) {
-				throw new InvalidArgumentException('The selected EPG entry is unavailable.');
+				throw new InvalidArgumentException(Translator::get('epg_pick_error_unavailable', [':channel' => $channel, ':source' => (string) ($source['epg_name'] ?? $id)]));
 			}
 			$key = $id . ':' . $channel;
 			if (isset($seen[$key])) {
-				throw new InvalidArgumentException('Duplicate EPG entry.');
+				throw new InvalidArgumentException(Translator::get('epg_pick_error_duplicate', [':channel' => $channel, ':source' => (string) ($source['epg_name'] ?? $id)]));
 			}
 			$seen[$key] = true;
 			$langs = $catalog[$channel]['langs'] ?? [];
 			$lang = (string) ($item['lang'] ?? ($langs[0] ?? ''));
 			if ($lang !== '' && !in_array($lang, $langs, true)) {
-				throw new InvalidArgumentException('Invalid EPG language.');
+				throw new InvalidArgumentException(Translator::get('epg_pick_error_language', [':language' => $lang, ':channel' => $channel, ':source' => (string) ($source['epg_name'] ?? $id)]));
 			}
 			$result[] = ['source' => $id, 'channel' => $channel, 'lang' => $lang];
 		}
