@@ -7,8 +7,9 @@ name: Project - Sync labels and status
 # - Status column → label: Icebox ↔ "awaiting triage" (not while "needs info"
 #   waits on the reporter), Backlog / In Progress / Review & Deploy /
 #   Post-release verification ↔ the matching "status: ..." label, Done → none.
-#   A board move does not trigger Actions (projects_v2_item is an org webhook
-#   event only), so a schedule syncs every issue on the board.
+# - A push to main via move-to-review.yml moves referenced open issues to
+#   Review & Deploy and updates their labels in the same run.
+# - Manual board moves have no repository event, so a schedule reconciles them.
 # - Assigned while in Icebox → the card moves to Backlog.
 # - The author replies to a "needs info" issue → "needs info" is removed.
 # - Opened → the form's Severity sets the board's Priority.
@@ -22,6 +23,10 @@ name: Project - Sync labels and status
 # default token cannot write org-level Projects v2), as in add-to-project.yml.
 
 on:
+  workflow_call:
+    secrets:
+      ADD_TO_PROJECT_PAT:
+        required: true
   issues:
     types: [opened, assigned, closed]
   issue_comment:
@@ -29,7 +34,7 @@ on:
   release:
     types: [published]
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -42,7 +47,8 @@ permissions:
   issues: write
 
 concurrency:
-  group: board-labels-${{ github.event.issue.number || 'sync' }}
+  # A newer push must never replace a pending run for a different set of issues.
+  group: board-labels-${{ github.event.issue.number || (github.event_name == 'push' && github.run_id) || 'sync' }}
 
 jobs:
   labels:
@@ -101,14 +107,15 @@ jobs:
 
             // Adds or removes managed labels so the issue carries exactly `want` of them.
             async function applyLabels(number, have, want) {
-              for (const name of MANAGED.filter(l => have.includes(l) && !want.includes(l))) {
-                core.info(`#${number}: - ${name}`);
-                await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name }).catch(e => { if (e.status !== 404) throw e; });
-              }
+              // Keep the previous label if GitHub rejects its replacement.
               const add = want.filter(l => !have.includes(l));
               if (add.length) {
                 core.info(`#${number}: + ${add.join(', ')}`);
                 await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: add });
+              }
+              for (const name of MANAGED.filter(l => have.includes(l) && !want.includes(l))) {
+                core.info(`#${number}: - ${name}`);
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name }).catch(e => { if (e.status !== 404) throw e; });
               }
             }
 
@@ -131,6 +138,31 @@ jobs:
 
             const issue = context.payload.issue;
             const labelsOf = i => i.labels.map(l => l.name);
+
+            if (context.eventName === 'push') {
+              const numbers = new Set();
+              for (const commit of context.payload.commits || []) {
+                for (const match of (commit.message || '').matchAll(/(?<![\w/])#(\d+)/g)) {
+                  numbers.add(Number(match[1]));
+                }
+              }
+              const target = 'Review & Deploy';
+              for (const number of numbers) {
+                try {
+                  const { data: linked } = await github.rest.issues.get({ owner, repo, issue_number: number })
+                    .catch(e => { if (e.status === 404) return {}; throw e; });
+                  if (!linked || linked.pull_request || linked.state !== 'open') continue;
+                  const item = await boardItem(linked.node_id);
+                  await setField(item.id, proj.status, target);
+                  core.info(`#${number}: moved to ${target}`);
+                  const labels = labelsOf(linked);
+                  await applyLabels(number, labels, wantedLabels('OPEN', target, labels));
+                } catch (e) {
+                  core.setFailed(`#${number}: ${e.message}`);
+                }
+              }
+              return;
+            }
 
             if (context.eventName === 'issues' && context.payload.action === 'closed') {
               await applyLabels(issue.number, labelsOf(issue), []);
