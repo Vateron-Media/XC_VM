@@ -145,39 +145,77 @@ class ErrorsCronJob implements CommandInterface {
 		return false;
 	}
 
+	private function consumeStreamErrors(string $file, int $streamID, array $identity, int $bytes): void {
+		$pid = (int) @file_get_contents(STREAMS_PATH . $streamID . '_.pid');
+		$stat = $pid > 0 ? (string) @file_get_contents('/proc/' . $pid . '/stat') : '';
+		$alive = $stat !== '' ? substr($stat, (int) strrpos($stat, ')') + 1, 2) !== ' Z'
+			: $pid > 0 && is_dir('/proc/' . $pid);
+
+		$fp = @fopen($file, 'r+b');
+		if ($fp === false) {
+			return;
+		}
+		try {
+			$kept = 0;
+			while ($current = fstat($fp)) {
+				$offset = $bytes + $kept;
+				if ([$current['dev'], $current['ino']] !== $identity
+					|| $current['nlink'] !== 1 || $current['size'] < $offset) {
+					return;
+				}
+				if (!$alive && $current['size'] === $bytes) {
+					@unlink($file);
+					return;
+				}
+				if ($bytes === 0) {
+					return;
+				}
+				if ($current['size'] === $offset) {
+					ftruncate($fp, $kept);
+					return;
+				}
+				// stderr stays open with O_APPEND. Keep anything written during delivery.
+				$tail = stream_get_contents($fp, 65536, $offset);
+				if ($tail === false || $tail === '' || fseek($fp, $kept) !== 0 || fwrite($fp, $tail) !== strlen($tail)) {
+					return;
+				}
+				$kept += strlen($tail);
+			}
+		} finally {
+			fclose($fp);
+		}
+	}
+
 	private function loadCron(array $rIgnoreErrors): void {
 		global $db;
 
 		$rErrorRows = $rErrorFiles = [];
-		foreach ([STREAMS_PATH] as $rPath) {
-			if ($rHandle = opendir($rPath)) {
-				while (false !== ($fileEntry = readdir($rHandle))) {
-					if ($fileEntry != '.' && $fileEntry != '..' && is_file($rPath . $fileEntry)) {
-						$rFile = $rPath . $fileEntry;
-						$rPathInfo = pathinfo($fileEntry);
-						$rStreamID = (int) ($rPathInfo['filename'] ?? 0);
-						$rExtension = $rPathInfo['extension'] ?? '';
-						if ($rExtension == 'errors' && 0 < $rStreamID) {
-							$rErrors = preg_split('/\r\n|\r|\n/', (string) file_get_contents($rFile));
-							foreach ($rErrors as $rError) {
-								$rError = trim((string) $rError);
-								if (!empty($rError) && !$this->inArray($rIgnoreErrors, $rError)) {
-									if (SettingsManager::get('stream_logs_save')) {
-										$rErrorRows[] = ['stream_id' => $rStreamID, 'server_id' => SERVER_ID, 'date' => time(), 'error' => Redactor::redact($rError)];
-									}
-								}
-							}
-							$rErrorFiles[] = $rFile;
-						}
-					}
+		$rSave = SettingsManager::get('stream_logs_save');
+		foreach (glob(STREAMS_PATH . '*.errors', GLOB_NOSORT) ?: [] as $rFile) {
+			$rStreamID = (int) pathinfo($rFile, PATHINFO_FILENAME);
+			$rStat = @lstat($rFile);
+			if ($rStreamID <= 0 || !$rStat || ($rStat['mode'] & 0170000) !== 0100000 || $rStat['nlink'] !== 1) {
+				continue;
+			}
+			$rContents = @file_get_contents($rFile);
+			if ($rContents === false) {
+				continue;
+			}
+			$rErrorFiles[] = [$rFile, $rStreamID, [$rStat['dev'], $rStat['ino']], strlen($rContents)];
+			if (!$rSave) {
+				continue;
+			}
+			foreach (preg_split('/\r\n|\r|\n/', $rContents) as $rError) {
+				$rError = trim($rError);
+				if (!empty($rError) && !$this->inArray($rIgnoreErrors, $rError)) {
+					$rErrorRows[] = ['stream_id' => $rStreamID, 'server_id' => SERVER_ID, 'date' => time(), 'error' => Redactor::redact($rError)];
 				}
-				closedir($rHandle);
 			}
 		}
 
 		if ($rErrorRows === [] || LogSink::write('stream_error', $rErrorRows, $db)) {
-			foreach ($rErrorFiles as $rFile) {
-				unlink($rFile);
+			foreach ($rErrorFiles as [$rFile, $rStreamID, $rIdentity, $rBytes]) {
+				$this->consumeStreamErrors($rFile, $rStreamID, $rIdentity, $rBytes);
 			}
 		}
 
