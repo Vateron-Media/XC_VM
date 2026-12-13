@@ -8,7 +8,7 @@ final class VodImportRetryAjaxTest extends TestCase {
 	private const HARNESS = <<<'PHP'
 namespace XcVm\Core\Auth { class Authorization { public static function check($type,$key) { return in_array($key,$GLOBALS['permissions'],true); } } }
 namespace XcVm\Core\Http { class RequestManager { public static function get($key) { return $GLOBALS['request'][$key] ?? null; } } }
-namespace XcVm\Domain\Vod {
+namespace XcVm\Domain\Vod\Import {
  class VodImportLog {
   public static function retry($id,$title,$type) {
    $GLOBALS['called']=['id'=>$id,'title'=>$title,'type'=>$type];

@@ -20,7 +20,7 @@ use XcVm\Core\Util\LayoutRenderer;
 use XcVm\Domain\Bouquet\BouquetService;
 use XcVm\Domain\Server\ServerRepository;
 use XcVm\Domain\Stream\CategoryService;
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 
 $rIsEdit  = isset($rChannel);
 $rChanCat = $rIsEdit ? (json_decode((string) $rChannel['category_id'], true) ?: []) : [];

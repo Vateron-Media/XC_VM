@@ -93,7 +93,7 @@ final class ScanMinorFixesTest extends TestCase {
 
 	/** file_get_contents() over https does not work under PHP-FPM here: the trailer and stills lookups use cURL. */
 	public function testTmdbLookupsUseCurl(): void {
-		foreach (['Domain/Vod/TMDbService.php', 'Domain/Vod/VodItemImporter.php'] as $rFile) {
+		foreach (['Domain/Vod/Metadata/TMDbService.php', 'Domain/Vod/Import/VodItemImporter.php'] as $rFile) {
 			$this->assertStringNotContainsString('file_get_contents($rURL)', self::source($rFile), $rFile);
 		}
 	}

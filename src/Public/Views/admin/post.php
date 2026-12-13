@@ -45,11 +45,11 @@ use XcVm\Domain\Stream\StreamProcess;
 use XcVm\Domain\Stream\StreamService;
 use XcVm\Domain\User\GroupService;
 use XcVm\Domain\User\UserService;
-use XcVm\Domain\Vod\EpisodeService;
-use XcVm\Domain\Vod\MovieService;
-use XcVm\Domain\Vod\VodM3uImport;
-use XcVm\Domain\Vod\SeriesService;
-use XcVm\Domain\Vod\TMDbService;
+use XcVm\Domain\Vod\Catalog\EpisodeService;
+use XcVm\Domain\Vod\Catalog\MovieService;
+use XcVm\Domain\Vod\Import\VodM3uImport;
+use XcVm\Domain\Vod\Catalog\SeriesService;
+use XcVm\Domain\Vod\Metadata\TMDbService;
 use XcVm\Infrastructure\Bootstrap\AdminScopeBootstrap;
 
 // Legacy standalone entry: nginx can map /CODE/post.php straight to this file

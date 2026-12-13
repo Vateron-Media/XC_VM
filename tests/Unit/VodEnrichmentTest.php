@@ -1,7 +1,14 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
-use XcVm\Domain\Vod\{SubtitleDownloader, SubtitleFile, SubtitleProviders, VodHttp, VodProviderHttp, MetadataResolver, VodImportOptions, VodItemImporter};
+use XcVm\Domain\Vod\Http\VodHttp;
+use XcVm\Domain\Vod\Http\VodProviderHttp;
+use XcVm\Domain\Vod\Import\VodImportOptions;
+use XcVm\Domain\Vod\Import\VodItemImporter;
+use XcVm\Domain\Vod\Metadata\MetadataResolver;
+use XcVm\Domain\Vod\Subtitles\SubtitleDownloader;
+use XcVm\Domain\Vod\Subtitles\SubtitleFile;
+use XcVm\Domain\Vod\Subtitles\SubtitleProviders;
 use XcVm\Tests\Support\InstallSchema;
 
 final class VodEnrichmentTest extends TestCase {
@@ -211,9 +218,9 @@ final class VodEnrichmentTest extends TestCase {
 
     public function testTitleRulesKeepNonLatinNamesDistinctWithoutIntl(): void {
         $code = 'require $argv[1]; echo json_encode([class_exists("Normalizer"), '
-            . '\\XcVm\\Domain\\Vod\\MetadataResolver::overrideKey("Москва"), '
-            . '\\XcVm\\Domain\\Vod\\MetadataResolver::overrideKey("Južni.Vetar"), '
-            . '\\XcVm\\Domain\\Vod\\MetadataResolver::titleOverride("Лондон", ["title_overrides" => "Москва = tt1234567"])]);';
+            . '\\XcVm\\Domain\\Vod\\Metadata\\MetadataResolver::overrideKey("Москва"), '
+            . '\\XcVm\\Domain\\Vod\\Metadata\\MetadataResolver::overrideKey("Južni.Vetar"), '
+            . '\\XcVm\\Domain\\Vod\\Metadata\\MetadataResolver::titleOverride("Лондон", ["title_overrides" => "Москва = tt1234567"])]);';
         [$status, $output] = \XcVm\Core\Process\ProcessRunner::capture([PHP_BINARY, '-n', '-d', 'extension=mbstring', '-r', $code, MAIN_HOME . 'vendor/autoload.php']);
         $this->assertSame(0, $status, $output);
         $this->assertSame([false, 'москва', 'juzni vetar', null], json_decode($output, true));
@@ -319,14 +326,14 @@ final class VodEnrichmentTest extends TestCase {
         $db->exec(InstallSchema::table('streams'));
         $source = json_encode(['s:1:/media/old.mkv']);
         $db->query('INSERT INTO streams (id, stream_source) VALUES (9, ?);', $source);
-        \XcVm\Domain\Vod\FileRelinker::setDb($db);
+        \XcVm\Domain\Vod\Files\FileRelinker::setDb($db);
         try {
-            \XcVm\Domain\Vod\FileRelinker::relink(9, 1, '/media/new.mkv', ['directory' => '/media'], 's:1:/media/changed.mkv');
+            \XcVm\Domain\Vod\Files\FileRelinker::relink(9, 1, '/media/new.mkv', ['directory' => '/media'], 's:1:/media/changed.mkv');
             $this->fail('A changed source must be rejected');
         } catch (RuntimeException $error) { $this->assertStringContainsString('source changed', $error->getMessage()); }
         $this->assertSame($source, $db->pdo->query('SELECT stream_source FROM streams WHERE id = 9')->fetchColumn());
         try {
-            \XcVm\Domain\Vod\FileRelinker::relink(9, 1, '/media/new.mkv', ['directory' => '/media'], 's:1:/media/old.mkv');
+            \XcVm\Domain\Vod\Files\FileRelinker::relink(9, 1, '/media/new.mkv', ['directory' => '/media'], 's:1:/media/old.mkv');
             $this->fail('A failed server update must roll back');
         } catch (PDOException $error) { $this->assertStringContainsString('streams_servers', $error->getMessage()); }
         $this->assertSame($source, $db->pdo->query('SELECT stream_source FROM streams WHERE id = 9')->fetchColumn());

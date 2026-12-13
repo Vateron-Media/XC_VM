@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Http;
 
 /** HTTP shared by metadata and subtitle providers within one import worker. */
 final class VodProviderHttp {

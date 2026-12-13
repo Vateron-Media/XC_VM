@@ -30,10 +30,10 @@ use XcVm\Domain\User\ResellerAPI;
 use XcVm\Domain\User\TicketRepository;
 use XcVm\Domain\User\UserRepository;
 use XcVm\Domain\User\UserService;
-use XcVm\Domain\Vod\EpisodeService;
-use XcVm\Domain\Vod\MovieService;
-use XcVm\Domain\Vod\SeriesService;
-use XcVm\Domain\Vod\TMDbService;
+use XcVm\Domain\Vod\Catalog\EpisodeService;
+use XcVm\Domain\Vod\Catalog\MovieService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
+use XcVm\Domain\Vod\Metadata\TMDbService;
 
 /**
  * DomainDatabaseWiring — inject the request-scoped $db into every domain class.

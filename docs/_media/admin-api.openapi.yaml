@@ -1497,7 +1497,7 @@ components:
     Admin_MovieInput:
       type: object
       additionalProperties: true
-      description: Movie (MovieService::process, src/Domain/Vod/MovieService.php:41). Metadata fields are stored in `movie_properties` (JSON). On edit the API wrapper fills every field the request leaves out from the stored row (AdminAPIWrapper::keepFields / keepLineFields, src/Public/Controllers/Api/AdminAPIWrapper.php:186-292), so a partial update is safe; checkbox switches are on for any non-empty value other than 0 and off for `0` or `""`.
+      description: Movie (MovieService::process, src/Domain/Vod/Catalog/MovieService.php:47). Metadata fields are stored in `movie_properties` (JSON). On edit the API wrapper fills every field the request leaves out from the stored row (AdminAPIWrapper::keepFields / keepLineFields, src/Public/Controllers/Api/AdminAPIWrapper.php:186-292), so a partial update is safe; checkbox switches are on for any non-empty value other than 0 and off for `0` or `""`.
       properties:
         stream_display_name:
           type: string
@@ -1612,7 +1612,7 @@ components:
     Admin_EpisodeInput:
       type: object
       additionalProperties: true
-      description: Episode (EpisodeService::process, src/Domain/Vod/EpisodeService.php:35). On edit the API wrapper fills every field the request leaves out from the stored row (AdminAPIWrapper::keepFields / keepLineFields, src/Public/Controllers/Api/AdminAPIWrapper.php:186-292), so a partial update is safe; checkbox switches are on for any non-empty value other than 0 and off for `0` or `""`.
+      description: Episode (EpisodeService::process, src/Domain/Vod/Catalog/EpisodeService.php:38). On edit the API wrapper fills every field the request leaves out from the stored row (AdminAPIWrapper::keepFields / keepLineFields, src/Public/Controllers/Api/AdminAPIWrapper.php:186-292), so a partial update is safe; checkbox switches are on for any non-empty value other than 0 and off for `0` or `""`.
       properties:
         series:
           type: integer
@@ -1683,7 +1683,7 @@ components:
       additionalProperties: true
       required:
         - title
-      description: Series (SeriesService::process, src/Domain/Vod/SeriesService.php:36). On edit the API wrapper fills every field the request leaves out from the stored row (AdminAPIWrapper::keepFields / keepLineFields, src/Public/Controllers/Api/AdminAPIWrapper.php:186-292), so a partial update is safe; checkbox switches are on for any non-empty value other than 0 and off for `0` or `""`.
+      description: Series (SeriesService::process, src/Domain/Vod/Catalog/SeriesService.php:40). On edit the API wrapper fills every field the request leaves out from the stored row (AdminAPIWrapper::keepFields / keepLineFields, src/Public/Controllers/Api/AdminAPIWrapper.php:186-292), so a partial update is safe; checkbox switches are on for any non-empty value other than 0 and off for `0` or `""`.
       properties:
         title:
           type: string
@@ -11284,7 +11284,7 @@ paths:
 
         **Token scope:** token scopes `full` (src/Core/Auth/ApiTokens.php:106-128); legacy keys are not scope-limited. Not a read action, so the call is written to the admin audit trail (AdminAudit::start) before the permission check.
 
-        **Source:** `src/Public/Controllers/Api/AdminApiController.php:725`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1529`, `src/Domain/Vod/MovieService.php:41`
+        **Source:** `src/Public/Controllers/Api/AdminApiController.php:725`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1529`, `src/Domain/Vod/Catalog/MovieService.php:47`
       parameters:
         - $ref: '#/components/parameters/Admin_AccessCode'
         - name: action
@@ -11398,7 +11398,7 @@ paths:
 
         **Token scope:** token scopes `full` (src/Core/Auth/ApiTokens.php:106-128); legacy keys are not scope-limited. Not a read action, so the call is written to the admin audit trail (AdminAudit::start) before the permission check.
 
-        **Source:** `src/Public/Controllers/Api/AdminApiController.php:728`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1540`, `src/Domain/Vod/MovieService.php:41`
+        **Source:** `src/Public/Controllers/Api/AdminApiController.php:728`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1540`, `src/Domain/Vod/Catalog/MovieService.php:47`
       parameters:
         - $ref: '#/components/parameters/Admin_AccessCode'
         - name: action
@@ -11867,7 +11867,7 @@ paths:
 
         **Token scope:** token scopes `full` (src/Core/Auth/ApiTokens.php:106-128); legacy keys are not scope-limited. Not a read action, so the call is written to the admin audit trail (AdminAudit::start) before the permission check.
 
-        **Source:** `src/Public/Controllers/Api/AdminApiController.php:747`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1600`, `src/Domain/Vod/EpisodeService.php:35`
+        **Source:** `src/Public/Controllers/Api/AdminApiController.php:747`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1600`, `src/Domain/Vod/Catalog/EpisodeService.php:38`
       parameters:
         - $ref: '#/components/parameters/Admin_AccessCode'
         - name: action
@@ -11977,7 +11977,7 @@ paths:
 
         **Token scope:** token scopes `full` (src/Core/Auth/ApiTokens.php:106-128); legacy keys are not scope-limited. Not a read action, so the call is written to the admin audit trail (AdminAudit::start) before the permission check.
 
-        **Source:** `src/Public/Controllers/Api/AdminApiController.php:750`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1611`, `src/Domain/Vod/EpisodeService.php:35`
+        **Source:** `src/Public/Controllers/Api/AdminApiController.php:750`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1611`, `src/Domain/Vod/Catalog/EpisodeService.php:38`
       parameters:
         - $ref: '#/components/parameters/Admin_AccessCode'
         - name: action
@@ -12211,7 +12211,7 @@ paths:
 
         **Token scope:** token scopes `full` (src/Core/Auth/ApiTokens.php:106-128); legacy keys are not scope-limited. Not a read action, so the call is written to the admin audit trail (AdminAudit::start) before the permission check.
 
-        **Source:** `src/Public/Controllers/Api/AdminApiController.php:761`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1649`, `src/Domain/Vod/SeriesService.php:36`
+        **Source:** `src/Public/Controllers/Api/AdminApiController.php:761`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1649`, `src/Domain/Vod/Catalog/SeriesService.php:40`
       parameters:
         - $ref: '#/components/parameters/Admin_AccessCode'
         - name: action
@@ -12289,7 +12289,7 @@ paths:
 
         **Token scope:** token scopes `full` (src/Core/Auth/ApiTokens.php:106-128); legacy keys are not scope-limited. Not a read action, so the call is written to the admin audit trail (AdminAudit::start) before the permission check.
 
-        **Source:** `src/Public/Controllers/Api/AdminApiController.php:764`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1660`, `src/Domain/Vod/SeriesService.php:36`
+        **Source:** `src/Public/Controllers/Api/AdminApiController.php:764`, `src/Public/Controllers/Api/AdminAPIWrapper.php:1660`, `src/Domain/Vod/Catalog/SeriesService.php:40`
       parameters:
         - $ref: '#/components/parameters/Admin_AccessCode'
         - name: action

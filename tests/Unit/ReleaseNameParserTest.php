@@ -3,7 +3,7 @@
 use PHPUnit\Framework\TestCase;
 use XcVm\Core\Process\ProcessRunner;
 use XcVm\Core\Util\AdminHelpers;
-use XcVm\Domain\Vod\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 
 /**
  * One parser of release names, the importer's. The TMDb refresh and the
@@ -32,7 +32,7 @@ final class ReleaseNameParserTest extends TestCase {
 
 	public function testThereIsOneParser(): void {
 		$this->assertFalse(method_exists(AdminHelpers::class, 'parserelease'));
-		foreach (['Domain/Vod/TmdbCron.php', 'Infrastructure/Tmdb/TmdbApiService.php'] as $rFile) {
+		foreach (['Domain/Vod/Cron/TmdbCron.php', 'Infrastructure/Tmdb/TmdbApiService.php'] as $rFile) {
 			$rSource = (string) file_get_contents(MAIN_HOME . $rFile);
 			$this->assertStringNotContainsString('AdminHelpers::parserelease(', $rSource, $rFile);
 			$this->assertStringContainsString('VodItemImporter::parserelease(', $rSource, $rFile);

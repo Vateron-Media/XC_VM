@@ -1,7 +1,7 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
-use XcVm\Domain\Vod\TMDbService;
+use XcVm\Domain\Vod\Metadata\TMDbService;
 
 final class TMDbServiceGenreCategoryTest extends TestCase {
 	private TestDb $db;

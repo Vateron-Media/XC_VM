@@ -1,8 +1,10 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Subtitles;
 
 use XcVm\Core\Util\AtomicFile;
+use XcVm\Domain\Vod\Http\VodProviderHttp;
+use XcVm\Domain\Vod\Import\VodImportOptions;
 
 /** Decode a single subtitle, rejecting ambiguous archives before publishing the file. */
 final class SubtitleFile {

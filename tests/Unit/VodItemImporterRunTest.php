@@ -3,7 +3,7 @@
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Events\EventDispatcher;
 use XcVm\Core\Events\Vod\VodImportResultEvent;
-use XcVm\Domain\Vod\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -47,7 +47,7 @@ final class VodItemImporterRunTest extends TestCase {
 
 
         $this->db->exec(\XcVm\Tests\Support\InstallSchema::table('vod_import_logs'));
-        \XcVm\Domain\Vod\VodImportLog::setDb($this->db);
+        \XcVm\Domain\Vod\Import\VodImportLog::setDb($this->db);
         VodItemImporter::setDb($this->db);
         $this->globalDbBefore = $GLOBALS['db'] ?? null;
         $GLOBALS['db'] = $this->db;
@@ -59,7 +59,7 @@ final class VodItemImporterRunTest extends TestCase {
     }
 
     protected function tearDown(): void {
-		\XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(null);
+		\XcVm\Domain\Vod\Http\VodProviderHttp::useHttpTransport(null);
 		\XcVm\Core\Cluster\NodeRpc::useTransport(null);
         EventDispatcher::unlisten(VodImportResultEvent::class);
         SettingsManager::set($this->settingsBefore);
@@ -100,7 +100,7 @@ final class VodItemImporterRunTest extends TestCase {
         $this->expectOutputRegex('/Scanning:/');
         SettingsManager::set(['vod_imdb_enabled' => 1, 'vod_metadata_source' => 'tmdb', 'vod_title_overrides' => 'Wrong = tt9999999', 'tmdb_api_key' => 'fixture'] + SettingsManager::getAll());
         \XcVm\Core\Process\ProcessRunner::useCapturer(static fn() => [0, '{}']);
-        \XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(static fn() => ['status' => 200, 'body' => '{"tv_results":[]}']);
+        \XcVm\Domain\Vod\Http\VodProviderHttp::useHttpTransport(static fn() => ['status' => 200, 'body' => '{"tv_results":[]}']);
         $tmdb = new FakeTmdbClient(['searchTVShow' => static function () { throw new RuntimeException('An explicit ID must not fall back to another title'); }]);
         $data = ['title' => 'Wrong.S01E02', 'file' => 's:2:/media/Les Psys/Wrong.S01E02.mkv', 'fallback_title' => true, 'fallback_parser' => true] + $this->threadData();
         VodItemImporter::run($data, 60, $tmdb);
@@ -120,7 +120,7 @@ final class VodItemImporterRunTest extends TestCase {
         $calls = [];
         SettingsManager::set(['vod_imdb_enabled' => 1, 'vod_title_overrides' => 'Wrong = tt1234567', 'tmdb_api_key' => 'fixture', 'vod_subtitle_providers' => '["subdl"]', 'vod_subtitle_languages' => '["en"]', 'vod_subdl_api_key' => 'fixture'] + SettingsManager::getAll());
         \XcVm\Core\Process\ProcessRunner::useCapturer(static fn() => [0, '{}']);
-        \XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(static function ($method, $url) use (&$calls, $text): array {
+        \XcVm\Domain\Vod\Http\VodProviderHttp::useHttpTransport(static function ($method, $url) use (&$calls, $text): array {
             $calls[] = $url;
             $body = match (true) {
                 str_contains($url, '/find/tt1234567') => '{"tv_results":[{"id":1399,"name":"Les Psys"}]}',
@@ -151,7 +151,7 @@ final class VodItemImporterRunTest extends TestCase {
         $settings = ['vod_subtitles_enabled' => 1, 'vod_subtitle_providers' => '["subdl"]', 'vod_subdl_api_key' => 'fixture'];
         SettingsManager::set($settings + SettingsManager::getAll());
         $called = false;
-        \XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(static function () use (&$called) {
+        \XcVm\Domain\Vod\Http\VodProviderHttp::useHttpTransport(static function () use (&$called) {
             $called = true;
             throw new \ValueError('bad provider payload');
         });
@@ -167,14 +167,14 @@ final class VodItemImporterRunTest extends TestCase {
 
     public function testExpiredSubtitleBudgetStillPersistsTheImport(): void {
         $file = tempnam(sys_get_temp_dir(), 'vod-budget-');
-        \XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(static function () { throw new RuntimeException('No request after the deadline'); });
+        \XcVm\Domain\Vod\Http\VodProviderHttp::useHttpTransport(static function () { throw new RuntimeException('No request after the deadline'); });
         SettingsManager::set(['vod_subtitles_enabled' => 1, 'vod_subtitle_providers' => '["podnapisi"]'] + SettingsManager::getAll());
         ob_start();
         try {
             $data = ['file' => $file, 'subtitle_deadline' => microtime(true) - 1] + $this->threadData();
             try {
                 VodItemImporter::persistImport($data, 2, $file, null, ['id' => 5], 1, 2, ['type' => 5, 'stream_source' => json_encode([$file]), 'stream_display_name' => 'Fixture'], [], []);
-            } catch (\XcVm\Domain\Vod\VodItemImportHalt) {}
+            } catch (\XcVm\Domain\Vod\Import\VodItemImportHalt) {}
             $this->assertSame(VodImportResultEvent::STATUS_IMPORTED, $this->results[0]->status);
             $this->assertSame(1, (int) $this->db->pdo->query('SELECT COUNT(*) FROM streams')->fetchColumn());
         } finally { ob_end_clean(); unlink($file); }
@@ -238,7 +238,7 @@ final class VodItemImporterRunTest extends TestCase {
 			foreach (['s:7:/first/original.mkv', 's:8:/different/renamed.mkv'] as $source) {
 				try {
 					VodItemImporter::persistImport($payload, 2, $source, null, ['id' => 5], 1, 2, ['type' => 5, 'stream_source' => json_encode([$source]), 'stream_display_name' => $source, 'movie_properties' => '{}'], [], []);
-				} catch (\XcVm\Domain\Vod\VodItemImportHalt) {}
+				} catch (\XcVm\Domain\Vod\Import\VodItemImportHalt) {}
 			}
 		} finally { ob_end_clean(); }
 		$this->assertSame([VodImportResultEvent::STATUS_IMPORTED, VodImportResultEvent::STATUS_DUPLICATE], array_map(static fn($event) => $event->status, $this->results));

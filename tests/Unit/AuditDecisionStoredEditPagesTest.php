@@ -38,7 +38,7 @@ final class AuditDecisionStoredEditPagesTest extends TestCase {
 	/** Every class that may hold a database handle of an earlier test. */
 	private const SERVICES = [
 		\XcVm\Domain\Bouquet\BouquetService::class, \XcVm\Domain\Line\PackageService::class, \XcVm\Domain\Stream\CategoryService::class,
-		\XcVm\Domain\Stream\StreamConfigRepository::class, \XcVm\Domain\Stream\StreamRepository::class, \XcVm\Domain\Vod\SeriesService::class,
+		\XcVm\Domain\Stream\StreamConfigRepository::class, \XcVm\Domain\Stream\StreamRepository::class, \XcVm\Domain\Vod\Catalog\SeriesService::class,
 		\XcVm\Domain\Epg\EpgService::class, \XcVm\Domain\User\UserRepository::class, \XcVm\Domain\Stream\CategoryTemplateService::class,
 	];
 

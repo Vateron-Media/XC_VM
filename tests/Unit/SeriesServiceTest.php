@@ -1,7 +1,7 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 use XcVm\Infrastructure\Database\DatabaseFactory;
 
 /** A created channel built from a series stores typed vod:<id> references. */

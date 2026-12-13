@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Import;
 
 /**
  * VodItemImportHalt — internal control-flow signal for "stop processing this file".

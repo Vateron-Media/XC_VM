@@ -2,7 +2,7 @@
 
 namespace XcVm\Public\Controllers\Admin;
 
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 
 /**
  * EpisodeMassController — массовое редактирование эпизодов.

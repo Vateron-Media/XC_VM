@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Catalog;
 
 use XcVm\Core\Auth\Authorization;
 use XcVm\Core\Cluster\NodeRpc;
@@ -12,6 +12,7 @@ use XcVm\Core\Util\AdminHelpers;
 use XcVm\Core\Util\ImageUtils;
 use XcVm\Domain\Stream\StreamProcess;
 use XcVm\Domain\Stream\StreamRepository;
+use XcVm\Domain\Vod\Metadata\TMDbService;
 use XcVm\Infrastructure\Database\DatabaseAware;
 use XcVm\Streaming\Codec\FFprobeRunner;
 

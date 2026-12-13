@@ -7,7 +7,7 @@ use XcVm\Core\Bootstrap\Stage\SessionStage;
 use XcVm\Domain\Server\ServerRepository;
 use XcVm\Domain\Stream\ConnectionTracker;
 use XcVm\Domain\User\UserRepository;
-use XcVm\Domain\Vod\TMDbService;
+use XcVm\Domain\Vod\Metadata\TMDbService;
 
 /**
  * Player scope bootstrap (Front Controller path).

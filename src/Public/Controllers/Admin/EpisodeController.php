@@ -5,7 +5,7 @@ namespace XcVm\Public\Controllers\Admin;
 use XcVm\Core\Auth\Authorization;
 use XcVm\Core\Http\RequestManager;
 use XcVm\Domain\Stream\StreamRepository;
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 
 /**
  * EpisodeController — редактирование/добавление эпизода.

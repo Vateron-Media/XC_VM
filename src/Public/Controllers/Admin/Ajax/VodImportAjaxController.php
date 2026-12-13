@@ -3,7 +3,7 @@
 namespace XcVm\Public\Controllers\Admin\Ajax;
 
 use XcVm\Core\Http\RequestManager;
-use XcVm\Domain\Vod\VodImportLog;
+use XcVm\Domain\Vod\Import\VodImportLog;
 
 /** Admin actions for correcting and retrying failed VOD imports. */
 final class VodImportAjaxController extends BaseAjaxController {

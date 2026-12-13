@@ -35,7 +35,7 @@ Watch Folder is an automated content import system. It monitors local directorie
 3. **File discovery** — the cron uses `find` for local directories or `rclone lsjson` for cloud/remote mounts. Files are filtered by allowed extensions (default: `mp4, mkv, avi, mpg, flv, 3gp, m4v, wmv, mov, ts`). Files already present in `streams.stream_source` are skipped.
 4. **Stability check** — files modified less than 30 seconds ago are skipped (to avoid importing partially uploaded files).
 5. **Parallel processing** — each new file is dispatched to core's `vod_import_item` command (via `shell_exec`), running up to `thread_count` items in parallel (`Multithread::pool`). Movies/Series → Import (M3U or folder) uses the same command, so manual import works without this module.
-6. **VodItemImporter** (core, `Domain/Vod/VodItemImporter.php`) parses the filename using PTN or guessit (see parser docs below), resolves metadata via TMDB API, and inserts a record into `streams` (for movies) or `streams_series` + `streams_episodes` (for series). It reports each file's outcome as a `VodImportResultEvent`, which the module writes to `watch_logs`.
+6. **VodItemImporter** (core, `Domain/Vod/Import/VodItemImporter.php`) parses the filename using PTN or guessit (see parser docs below), resolves metadata via TMDB API, and inserts a record into `streams` (for movies) or `streams_series` + `streams_episodes` (for series). It reports each file's outcome as a `VodImportResultEvent`, which the module writes to `watch_logs`.
 7. **Bouquet assignment** — imported items are automatically added to the configured bouquets.
 
 ---

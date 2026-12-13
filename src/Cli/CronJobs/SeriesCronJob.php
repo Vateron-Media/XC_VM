@@ -8,7 +8,7 @@ use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Events\EventDispatcher;
 use XcVm\Core\Events\Stream\StreamsChangedEvent;
 use XcVm\Domain\Bouquet\BouquetService;
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 
 /**
  * SeriesCronJob — series cron job

@@ -1,10 +1,11 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Files;
 
 use XcVm\Core\Events\EventDispatcher;
 use XcVm\Core\Events\Stream\StreamsChangedEvent;
 use XcVm\Domain\Stream\StreamProcess;
+use XcVm\Domain\Vod\Subtitles\SubtitleDownloader;
 
 /** Source updates for the explicit watch:relink command. */
 class FileRelinker {

@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Files;
 
 use XcVm\Core\Util\AtomicFile;
 

@@ -437,7 +437,7 @@ paths:
       description: |
         `InternalApiController::dispatch()` passes this action to `VodDownload::request()`
         (src/Public/Controllers/Api/InternalApiController.php:95-97;
-        src/Domain/Vod/VodDownload.php:42-99). `function=start` requires a permitted writable
+        src/Domain/Vod/Files/VodDownload.php:44-99). `function=start` requires a permitted writable
         `directory` and an HTTP(S) `url`, with an optional `title`; `function=validate` checks the
         directory and free space; `function=status` reads a 64-character hexadecimal `id`.
         These are signed `node.rpc` command payloads. The old HTTP `/api.php` route

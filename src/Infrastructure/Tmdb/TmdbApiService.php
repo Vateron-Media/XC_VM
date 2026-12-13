@@ -3,8 +3,8 @@
 namespace XcVm\Infrastructure\Tmdb;
 
 use XcVm\Core\Config\SettingsManager;
-use XcVm\Domain\Vod\TMDbService;
-use XcVm\Domain\Vod\VodItemImporter;
+use XcVm\Domain\Vod\Metadata\TMDbService;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 
 /**
  * TmdbApiService

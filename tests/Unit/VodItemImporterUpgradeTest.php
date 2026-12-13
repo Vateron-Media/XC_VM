@@ -3,8 +3,8 @@
 use XcVm\Core\Cluster\NodeRpc;
 use XcVm\Core\Events\EventDispatcher;
 use XcVm\Core\Events\Vod\VodImportResultEvent;
-use XcVm\Domain\Vod\VodItemImporter;
-use XcVm\Domain\Vod\VodItemImportHalt;
+use XcVm\Domain\Vod\Import\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodItemImportHalt;
 use XcVm\Infrastructure\Database\DatabaseFactory;
 use XcVm\Tests\Support\InstallSchema;
 use PHPUnit\Framework\TestCase;

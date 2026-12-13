@@ -1,7 +1,7 @@
 <?php
 
-use XcVm\Domain\Vod\VodItemImporter;
-use XcVm\Domain\Vod\VodImportLog;
+use XcVm\Domain\Vod\Import\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodImportLog;
 use XcVm\Tests\Support\InstallSchema;
 use PHPUnit\Framework\TestCase;
 
@@ -236,7 +236,7 @@ final class VodItemImporterSeriesBuildTest extends TestCase {
                 fn() => 'trailer-key'
             );
             $this->fail('Expected VodItemImportHalt');
-        } catch (\XcVm\Domain\Vod\VodItemImportHalt) {
+        } catch (\XcVm\Domain\Vod\Import\VodItemImportHalt) {
         }
 
         $this->db->query('SELECT COUNT(*) AS `count` FROM `streams_series`;');

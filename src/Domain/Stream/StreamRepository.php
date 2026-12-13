@@ -10,7 +10,7 @@ use XcVm\Core\Reference\StatusBadge;
 use XcVm\Core\Util\AdminHelpers;
 use XcVm\Domain\Bouquet\BouquetService;
 use XcVm\Domain\Server\ServerRepository;
-use XcVm\Domain\Vod\MovieService;
+use XcVm\Domain\Vod\Catalog\MovieService;
 use XcVm\Infrastructure\Database\DatabaseAware;
 
 /**

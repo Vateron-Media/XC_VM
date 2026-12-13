@@ -1,8 +1,9 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Cron;
 
 use XcVm\Core\Config\SettingsManager;
+use XcVm\Domain\Vod\Metadata\TMDbService;
 use XcVm\Infrastructure\Database\DatabaseAware;
 
 /**

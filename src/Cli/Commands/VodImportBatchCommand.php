@@ -3,7 +3,7 @@
 namespace XcVm\Cli\Commands;
 
 use XcVm\Cli\CommandInterface;
-use XcVm\Domain\Vod\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 
 /**
  * VodImportBatchCommand — work through a Movies/Series import batch.

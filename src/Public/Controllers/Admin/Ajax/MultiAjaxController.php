@@ -14,7 +14,7 @@ use XcVm\Domain\Stream\ConnectionTracker;
 use XcVm\Domain\Stream\StreamRepository;
 use XcVm\Domain\User\GroupService;
 use XcVm\Domain\User\UserService;
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 
 /**
  * Admin-ajax controller for the "multi" bulk-operations action.

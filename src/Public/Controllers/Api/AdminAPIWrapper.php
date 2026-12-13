@@ -34,9 +34,9 @@ use XcVm\Domain\User\GroupService;
 use XcVm\Domain\User\UserCredits;
 use XcVm\Domain\User\UserRepository;
 use XcVm\Domain\User\UserService;
-use XcVm\Domain\Vod\EpisodeService;
-use XcVm\Domain\Vod\MovieService;
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\EpisodeService;
+use XcVm\Domain\Vod\Catalog\MovieService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 use XcVm\Public\Controllers\Admin\TableController;
 
 class AdminAPIWrapper {

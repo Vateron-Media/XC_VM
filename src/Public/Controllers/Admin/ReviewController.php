@@ -5,7 +5,7 @@ namespace XcVm\Public\Controllers\Admin;
 use XcVm\Core\Http\RequestManager;
 use XcVm\Domain\Stream\CategoryService;
 use XcVm\Domain\Stream\StreamService;
-use XcVm\Domain\Vod\MovieService;
+use XcVm\Domain\Vod\Catalog\MovieService;
 
 /**
  * ReviewController — Review imported streams/movies.

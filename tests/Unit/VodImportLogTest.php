@@ -2,7 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 use XcVm\Core\Events\Vod\VodImportResultEvent;
-use XcVm\Domain\Vod\VodImportLog;
+use XcVm\Domain\Vod\Import\VodImportLog;
 
 final class VodImportLogTest extends TestCase {
 	public function testImportLogPageIsOwnedAndRoutedByCore(): void {
@@ -41,7 +41,7 @@ final class VodImportLogTest extends TestCase {
 			'status' => VodImportResultEvent::STATUS_IMPORTED,
 			'stream_id' => 42,
 		]], $rRows);
-		$this->assertStringContainsString('VodImportLog::record($rEvent, $rThreadData)', (string) file_get_contents(MAIN_HOME . 'Domain/Vod/VodItemImporter.php'));
+		$this->assertStringContainsString('VodImportLog::record($rEvent, $rThreadData)', (string) file_get_contents(MAIN_HOME . 'Domain/Vod/Import/VodItemImporter.php'));
 		$this->assertStringContainsString('CREATE TABLE IF NOT EXISTS `vod_import_logs`', (string) file_get_contents(MAIN_HOME . 'bin/install/database.sql'));
 		$this->assertStringContainsString('`payload` longtext', (string) file_get_contents(MAIN_HOME . 'bin/install/database.sql'));
 	}

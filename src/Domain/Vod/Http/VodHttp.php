@@ -1,9 +1,10 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Http;
 
 use XcVm\Core\Util\PublicAddress;
 use XcVm\Core\Util\NetworkUtils;
+use XcVm\Domain\Vod\Import\VodM3uImport;
 
 /** HTTP for untrusted playlists, media and provider URLs: validate and pin DNS on every hop. */
 final class VodHttp {

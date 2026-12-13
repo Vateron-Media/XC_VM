@@ -1,7 +1,7 @@
 <?php
 
 use XcVm\Core\Config\SettingsManager;
-use XcVm\Domain\Vod\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 use PHPUnit\Framework\TestCase;
 
 /**

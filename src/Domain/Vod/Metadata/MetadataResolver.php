@@ -1,6 +1,9 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Metadata;
+
+use XcVm\Domain\Vod\Http\VodProviderHttp;
+use XcVm\Domain\Vod\Import\VodImportOptions;
 
 /** Shared VOD title overrides and opt-in IMDb/OMDb to TMDb ID resolution. */
 class MetadataResolver {

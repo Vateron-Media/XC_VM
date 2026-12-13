@@ -1,5 +1,5 @@
 <?php
-use XcVm\Domain\Vod\VodImportOptions;
+use XcVm\Domain\Vod\Import\VodImportOptions;
 use XcVm\Core\Reference\LocaleReference;
 $vodOptions = VodImportOptions::get($rSettings);
 $vodEscape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');

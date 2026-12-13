@@ -3,7 +3,7 @@
 use PHPUnit\Framework\TestCase;
 use XcVm\Core\Process\ProcessRunner;
 use XcVm\Core\Util\AdminHelpers;
-use XcVm\Domain\Vod\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 
 /**
  * The release parsers (distro guessit, bin/python/release.py) run through

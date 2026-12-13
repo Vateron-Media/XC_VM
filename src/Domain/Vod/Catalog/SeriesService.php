@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Catalog;
 
 use XcVm\Core\Auth\Authorization;
 use XcVm\Core\Config\SettingsManager;
@@ -12,6 +12,10 @@ use XcVm\Core\Validation\InputValidator;
 use XcVm\Domain\Bouquet\BouquetService;
 use XcVm\Domain\Stream\CategoryService;
 use XcVm\Domain\Stream\StreamRepository;
+use XcVm\Domain\Vod\Files\VodDownload;
+use XcVm\Domain\Vod\Import\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodM3uImport;
+use XcVm\Domain\Vod\Metadata\TMDbService;
 use XcVm\Infrastructure\Database\DatabaseAware;
 
 /**

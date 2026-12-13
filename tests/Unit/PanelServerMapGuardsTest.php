@@ -61,7 +61,7 @@ final class PanelServerMapGuardsTest extends TestCase {
 	}
 
 	public function testMovieImportGuardsPartsAndListDir(): void {
-		$rSrc = self::src('Domain/Vod/MovieService.php');
+		$rSrc = self::src('Domain/Vod/Catalog/MovieService.php');
 		$this->assertStringContainsString('isset($rParts[1], $rParts[2]) && is_numeric($rParts[1])', $rSrc);
 		$this->assertStringContainsString("['files'] ?? []) as \$rFile)", $rSrc);
 		// No bare listDir(...)['files'] foreach left.

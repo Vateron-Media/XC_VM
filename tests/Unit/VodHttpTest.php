@@ -1,7 +1,7 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
-use XcVm\Domain\Vod\VodHttp;
+use XcVm\Domain\Vod\Http\VodHttp;
 
 final class VodHttpTest extends TestCase {
 	protected function tearDown(): void { VodHttp::useResolver(null); VodHttp::useTransport(null); }

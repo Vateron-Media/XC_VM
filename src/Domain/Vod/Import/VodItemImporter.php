@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Import;
 
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Database\QueryHelper;
@@ -16,6 +16,9 @@ use XcVm\Core\Http\CurlClient;
 use XcVm\Domain\Bouquet\BouquetService;
 use XcVm\Domain\Stream\CategoryService;
 use XcVm\Domain\Stream\StreamProcess;
+use XcVm\Domain\Vod\Files\VodDownload;
+use XcVm\Domain\Vod\Metadata\MetadataResolver;
+use XcVm\Domain\Vod\Subtitles\SubtitleDownloader;
 use XcVm\Infrastructure\Tmdb\TmdbApiService;
 use XcVm\Streaming\Codec\FfmpegPaths;
 

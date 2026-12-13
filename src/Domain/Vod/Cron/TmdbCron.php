@@ -1,11 +1,14 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Cron;
 
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Database\QueryHelper;
 use XcVm\Core\Util\ImageUtils;
 use XcVm\Core\Util\StreamUtils;
+use XcVm\Domain\Vod\Catalog\SeriesService;
+use XcVm\Domain\Vod\Import\VodItemImporter;
+use XcVm\Domain\Vod\Metadata\TMDbService;
 use XcVm\Infrastructure\Database\DatabaseAware;
 
 /**

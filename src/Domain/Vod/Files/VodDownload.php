@@ -1,12 +1,14 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Files;
 
 use XcVm\Core\Cluster\ClusterSettings;
 use XcVm\Core\Cluster\NodeRpc;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Process\ProcessRunner;
 use XcVm\Core\Util\AtomicFile;
+use XcVm\Domain\Vod\Http\VodHttp;
+use XcVm\Domain\Vod\Import\VodM3uImport;
 
 /** Downloads run on the selected node; RPC only starts or polls the worker. */
 final class VodDownload {

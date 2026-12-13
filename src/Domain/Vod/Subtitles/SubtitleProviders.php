@@ -1,6 +1,9 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Subtitles;
+
+use XcVm\Domain\Vod\Http\VodProviderHttp;
+use XcVm\Domain\Vod\Import\VodImportOptions;
 
 /** Site-specific requests and the optional local Subliminal command. */
 final class SubtitleProviders {

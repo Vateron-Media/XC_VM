@@ -12,7 +12,7 @@ use XcVm\Core\Util\ImageUtils;
 use XcVm\Domain\Bouquet\BouquetService;
 use XcVm\Domain\Cluster\StreamAssign;
 use XcVm\Domain\Epg\CreatedChannelEpg;
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 use XcVm\Infrastructure\Database\DatabaseAware;
 
 /**

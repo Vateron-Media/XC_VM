@@ -29,8 +29,8 @@ final class AuditDecisionEditKeepsOmittedFieldsTest extends TestCase {
 		\XcVm\Domain\Stream\ProviderService::class, \XcVm\Domain\Security\BlocklistService::class, \XcVm\Domain\Stream\CategoryService::class,
 		\XcVm\Domain\Stream\CategoryTemplateService::class, \XcVm\Domain\Stream\ProfileService::class, \XcVm\Domain\Stream\StreamConfigRepository::class,
 		\XcVm\Domain\Stream\StreamService::class, \XcVm\Domain\Stream\StreamRepository::class, \XcVm\Domain\Stream\ChannelService::class,
-		\XcVm\Domain\Stream\RadioService::class, \XcVm\Domain\Vod\MovieService::class, \XcVm\Domain\Vod\EpisodeService::class,
-		\XcVm\Domain\Vod\SeriesService::class,
+		\XcVm\Domain\Stream\RadioService::class, \XcVm\Domain\Vod\Catalog\MovieService::class, \XcVm\Domain\Vod\Catalog\EpisodeService::class,
+		\XcVm\Domain\Vod\Catalog\SeriesService::class,
 	];
 
 	private TestDb $rDb;

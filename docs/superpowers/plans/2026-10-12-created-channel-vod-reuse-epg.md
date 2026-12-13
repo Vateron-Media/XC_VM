@@ -35,7 +35,7 @@ Inputs/failure modes the spec implies that no single task's happy-path test exer
 
 - `src/Domain/Stream/StreamProcess.php` — extend `resolveChannelSource()` for `vod:<id>`; add the per-item fingerprint/plan helper used by the builder.
 - `src/Domain/Stream/ChannelService.php` — store `vod:<id>` entries (type 0/2); set the channel's EPG linkage on save.
-- `src/Domain/Vod/SeriesService.php` — `generatePlaylist()` emits `vod:<episodeStreamId>`.
+- `src/Domain/Vod/Catalog/SeriesService.php` — `generatePlaylist()` emits `vod:<episodeStreamId>`.
 - `src/Cli/Commands/CreatedCommand.php` — build: resolve `vod:` → encoded file, apply the copy/transcode plan; after `_.info`, trigger EPG regen.
 - `src/Domain/Epg/CreatedChannelEpg.php` — **new**: pure timeline→programmes projection + a DB writer for the reserved source.
 - `src/Cli/CronJobs/EpgCronJob.php` — skip the sentinel source in XMLTV import; add the created-channel regen step; widen per-stream cache build to `type IN (1,3)`.
@@ -146,7 +146,7 @@ git commit -m "feat(created): resolve vod:<id> playlist entries to the encoded V
 
 **Files:**
 - Modify: `src/Domain/Stream/ChannelService.php` (`process()`, the type-2 `video_files` path and the type-0 series path, ~`:80-91`)
-- Modify: `src/Domain/Vod/SeriesService.php` (`generatePlaylist()`, ~`:526-543`)
+- Modify: `src/Domain/Vod/Catalog/SeriesService.php` (`generatePlaylist()`, ~`:526-543`)
 - Test: add to `tests/Unit/ChannelServiceTest.php` (create if absent)
 
 **Interfaces:**
@@ -172,7 +172,7 @@ public function testSeriesPlaylistEmitsVodRefs(): void {
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/Domain/Vod/SeriesService.php src/Domain/Stream/ChannelService.php tests/Unit/ChannelServiceTest.php
+git add src/Domain/Vod/Catalog/SeriesService.php src/Domain/Stream/ChannelService.php tests/Unit/ChannelServiceTest.php
 git commit -m "feat(created): store VOD/series playlist items as vod:<id> references"
 ```
 

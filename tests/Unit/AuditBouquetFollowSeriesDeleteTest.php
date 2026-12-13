@@ -2,7 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 use XcVm\Domain\Stream\StreamRepository;
-use XcVm\Domain\Vod\SeriesService;
+use XcVm\Domain\Vod\Catalog\SeriesService;
 
 /**
  * Deleting a series deletes its episodes, and the bouquets are scanned for

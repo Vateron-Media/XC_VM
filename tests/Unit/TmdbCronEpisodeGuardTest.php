@@ -3,7 +3,7 @@
 use PHPUnit\Framework\TestCase;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Database\DatabaseHandler;
-use XcVm\Domain\Vod\TmdbCron;
+use XcVm\Domain\Vod\Cron\TmdbCron;
 use XcVm\Infrastructure\Database\DatabaseFactory;
 
 final class TmdbCronEpisodeGuardTest extends TestCase {

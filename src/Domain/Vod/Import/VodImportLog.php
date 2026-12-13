@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Import;
 
 use XcVm\Core\Events\Vod\VodImportResultEvent;
 

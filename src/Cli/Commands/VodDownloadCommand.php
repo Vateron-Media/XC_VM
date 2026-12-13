@@ -3,7 +3,7 @@
 namespace XcVm\Cli\Commands;
 
 use XcVm\Cli\CommandInterface;
-use XcVm\Domain\Vod\VodDownload;
+use XcVm\Domain\Vod\Files\VodDownload;
 
 /** Download one queued VOD source on the destination server. */
 final class VodDownloadCommand implements CommandInterface {

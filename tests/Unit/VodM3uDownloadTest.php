@@ -4,11 +4,11 @@ use PHPUnit\Framework\TestCase;
 use XcVm\Core\Cluster\NodeRpc;
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Process\ProcessRunner;
-use XcVm\Domain\Vod\VodDownload;
-use XcVm\Domain\Vod\VodItemImporter;
-use XcVm\Domain\Vod\VodM3uImport;
-use XcVm\Domain\Vod\VodHttp;
-use XcVm\Domain\Vod\VodDownloadQuota;
+use XcVm\Domain\Vod\Files\VodDownload;
+use XcVm\Domain\Vod\Import\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodM3uImport;
+use XcVm\Domain\Vod\Http\VodHttp;
+use XcVm\Domain\Vod\Files\VodDownloadQuota;
 
 final class VodM3uDownloadTest extends TestCase {
 	private string $directory;

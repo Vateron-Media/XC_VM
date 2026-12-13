@@ -1,9 +1,11 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Import;
 
 use XcVm\Core\Cluster\NodeRpc;
 use XcVm\Domain\Server\ServerRepository;
+use XcVm\Domain\Vod\Files\VodDownloadQuota;
+use XcVm\Domain\Vod\Http\VodHttp;
 
 /** M3U input shared by movie and series imports. */
 final class VodM3uImport {

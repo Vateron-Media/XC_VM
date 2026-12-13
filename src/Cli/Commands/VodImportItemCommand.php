@@ -3,7 +3,7 @@
 namespace XcVm\Cli\Commands;
 
 use XcVm\Cli\CommandInterface;
-use XcVm\Domain\Vod\VodItemImporter;
+use XcVm\Domain\Vod\Import\VodItemImporter;
 
 /**
  * VodImportItemCommand — import one movie/episode file (TMDb match + insert).
@@ -37,7 +37,7 @@ class VodImportItemCommand implements CommandInterface {
 		putenv('LC_ALL=en_US.UTF-8');
 
 		$rData = json_decode((string) base64_decode((string) ($rArgs[0] ?? ''), true), true);
-		$rTimeout = !empty($rData['download']) ? \XcVm\Domain\Vod\VodDownload::TIMEOUT + 120 : 60;
+		$rTimeout = !empty($rData['download']) ? \XcVm\Domain\Vod\Files\VodDownload::TIMEOUT + 120 : 60;
 		set_time_limit($rTimeout);
 		ini_set('max_execution_time', $rTimeout);
 

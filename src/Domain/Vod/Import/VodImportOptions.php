@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Import;
 
 /** Shared import settings; provider secrets never belong to folder payloads. */
 final class VodImportOptions {

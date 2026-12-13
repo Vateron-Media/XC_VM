@@ -14,7 +14,7 @@ use XcVm\Core\Util\SystemInfo;
 use XcVm\Domain\Server\ServerRepository;
 use XcVm\Domain\Stream\ConnectionTracker;
 use XcVm\Domain\Stream\StreamProcess;
-use XcVm\Domain\Vod\VodDownload;
+use XcVm\Domain\Vod\Files\VodDownload;
 use XcVm\Streaming\Codec\FFprobeRunner;
 use XcVm\Streaming\Fanout\FanoutClient;
 

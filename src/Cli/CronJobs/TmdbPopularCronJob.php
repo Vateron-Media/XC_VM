@@ -5,7 +5,7 @@ namespace XcVm\Cli\CronJobs;
 use XcVm\Cli\CommandInterface;
 use XcVm\Cli\CronTrait;
 use XcVm\Core\Cluster\NodeRole;
-use XcVm\Domain\Vod\TmdbPopularCron;
+use XcVm\Domain\Vod\Cron\TmdbPopularCron;
 use XcVm\Infrastructure\Tmdb\TmdbApiService;
 
 /**

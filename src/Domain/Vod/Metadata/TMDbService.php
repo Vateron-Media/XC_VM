@@ -1,6 +1,6 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Metadata;
 
 use XcVm\Core\Config\SettingsManager;
 use XcVm\Core\Http\CurlClient;

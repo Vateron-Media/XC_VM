@@ -1,6 +1,10 @@
 <?php
 
-namespace XcVm\Domain\Vod;
+namespace XcVm\Domain\Vod\Subtitles;
+
+use XcVm\Domain\Vod\Http\VodProviderHttp;
+use XcVm\Domain\Vod\Import\VodImportOptions;
+use XcVm\Domain\Vod\Metadata\MetadataResolver;
 
 /** Discover local subtitles and download missing languages within one worker deadline. */
 final class SubtitleDownloader {

@@ -31,8 +31,8 @@ final class AuditDecisionStoredEditTest extends TestCase {
 		\XcVm\Domain\User\UserRepository::class, \XcVm\Domain\User\GroupService::class, \XcVm\Domain\Line\PackageService::class,
 		\XcVm\Domain\Stream\ProviderService::class, \XcVm\Domain\Stream\CategoryService::class, \XcVm\Domain\Stream\StreamConfigRepository::class,
 		\XcVm\Domain\Stream\StreamService::class, \XcVm\Domain\Stream\StreamRepository::class, \XcVm\Domain\Stream\ChannelService::class,
-		\XcVm\Domain\Stream\RadioService::class, \XcVm\Domain\Vod\MovieService::class, \XcVm\Domain\Vod\EpisodeService::class,
-		\XcVm\Domain\Vod\SeriesService::class, \XcVm\Domain\Epg\EpgService::class, \XcVm\Domain\Server\ServerService::class,
+		\XcVm\Domain\Stream\RadioService::class, \XcVm\Domain\Vod\Catalog\MovieService::class, \XcVm\Domain\Vod\Catalog\EpisodeService::class,
+		\XcVm\Domain\Vod\Catalog\SeriesService::class, \XcVm\Domain\Epg\EpgService::class, \XcVm\Domain\Server\ServerService::class,
 		\XcVm\Domain\Server\ServerRepository::class,
 	];
 

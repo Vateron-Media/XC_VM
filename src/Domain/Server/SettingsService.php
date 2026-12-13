@@ -227,7 +227,7 @@ class SettingsService {
 
 	public static function edit(array $rData) {
 		try {
-			$rData = array_replace($rData, \XcVm\Domain\Vod\VodImportOptions::normalize($rData));
+			$rData = array_replace($rData, \XcVm\Domain\Vod\Import\VodImportOptions::normalize($rData));
 		} catch (\InvalidArgumentException $e) {
 			return ['status' => STATUS_FAILURE, 'data' => $e->getMessage()];
 		}
