@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 final class VodItemImporterRunTest extends TestCase {
 
     private const STREAM_COLUMNS = array(
-        'type' => 'int', 'stream_source' => 'mediumtext', 'target_container' => 'varchar', 'read_native' => 'tinyint',
+        'type' => 'int', 'category_id' => 'mediumtext', 'stream_source' => 'mediumtext', 'target_container' => 'varchar', 'read_native' => 'tinyint',
         'movie_symlink' => 'tinyint', 'remove_subtitles' => 'tinyint', 'transcode_profile_id' => 'int',
 		'import_source_hash' => 'varchar', 'enable_transcode' => 'tinyint', 'direct_source' => 'tinyint', 'direct_proxy' => 'tinyint', 'order' => 'int', 'stream_display_name' => 'mediumtext',
         'movie_properties' => 'mediumtext', 'movie_subtitles' => 'mediumtext', 'series_no' => 'int', 'added' => 'int',
@@ -46,6 +46,8 @@ final class VodItemImporterRunTest extends TestCase {
         $this->db->exec("INSERT INTO streams_series (id, tmdb_id, title, seasons) VALUES (5, 1399, 'Les Psys', '[]');");
 
 
+        $this->db->exec(\XcVm\Tests\Support\InstallSchema::table('vod_import_logs'));
+        \XcVm\Domain\Vod\VodImportLog::setDb($this->db);
         VodItemImporter::setDb($this->db);
         $this->globalDbBefore = $GLOBALS['db'] ?? null;
         $GLOBALS['db'] = $this->db;
@@ -57,6 +59,7 @@ final class VodItemImporterRunTest extends TestCase {
     }
 
     protected function tearDown(): void {
+		\XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(null);
 		\XcVm\Core\Cluster\NodeRpc::useTransport(null);
         EventDispatcher::unlisten(VodImportResultEvent::class);
         SettingsManager::set($this->settingsBefore);
@@ -91,6 +94,90 @@ final class VodItemImporterRunTest extends TestCase {
                 array('episode_number' => 2, 'name' => 'Épisode 2', 'id' => 222, 'air_date' => '2026-01-08', 'overview' => '', 'vote_average' => 7.1, 'still_path' => null),
             ))),
         ));
+    }
+
+    public function testFailedExplicitImdbIdStopsFolderAndLocalSeriesFallbacks(): void {
+        $this->expectOutputRegex('/Scanning:/');
+        SettingsManager::set(['vod_imdb_enabled' => 1, 'vod_metadata_source' => 'tmdb', 'vod_title_overrides' => 'Wrong = tt9999999', 'tmdb_api_key' => 'fixture'] + SettingsManager::getAll());
+        \XcVm\Core\Process\ProcessRunner::useCapturer(static fn() => [0, '{}']);
+        \XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(static fn() => ['status' => 200, 'body' => '{"tv_results":[]}']);
+        $tmdb = new FakeTmdbClient(['searchTVShow' => static function () { throw new RuntimeException('An explicit ID must not fall back to another title'); }]);
+        $data = ['title' => 'Wrong.S01E02', 'file' => 's:2:/media/Les Psys/Wrong.S01E02.mkv', 'fallback_title' => true, 'fallback_parser' => true] + $this->threadData();
+        VodItemImporter::run($data, 60, $tmdb);
+        $this->assertSame(VodImportResultEvent::STATUS_NO_MATCH, $this->results[0]->status);
+        $this->assertSame(0, (int) $this->db->pdo->query('SELECT COUNT(*) FROM streams')->fetchColumn());
+    }
+
+    public function testSubtitleDownloadsUseTheImportedShowAndKeepExplicitSelections(): void {
+        $this->expectOutputRegex('/Success!/');
+        $dir = sys_get_temp_dir() . '/vod-identity-' . bin2hex(random_bytes(5));
+        mkdir($dir);
+        $file = $dir . '/Wrong.S01E02.[tt9999999].mkv';
+        $ru = $dir . '/Wrong.S01E02.[tt9999999].ru.srt';
+        file_put_contents($file, 'fixture');
+        file_put_contents($ru, 'existing subtitle');
+        $text = "1\n00:00:01,000 --> 00:00:03,000\nFixture\n";
+        $calls = [];
+        SettingsManager::set(['vod_imdb_enabled' => 1, 'vod_title_overrides' => 'Wrong = tt1234567', 'tmdb_api_key' => 'fixture', 'vod_subtitle_providers' => '["subdl"]', 'vod_subtitle_languages' => '["en"]', 'vod_subdl_api_key' => 'fixture'] + SettingsManager::getAll());
+        \XcVm\Core\Process\ProcessRunner::useCapturer(static fn() => [0, '{}']);
+        \XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(static function ($method, $url) use (&$calls, $text): array {
+            $calls[] = $url;
+            $body = match (true) {
+                str_contains($url, '/find/tt1234567') => '{"tv_results":[{"id":1399,"name":"Les Psys"}]}',
+                str_contains($url, '/tv/1399/external_ids') => '{"imdb_id":"tt1234567"}',
+                str_contains($url, 'api.subdl.com') => '{"status":true,"subtitles":[{"url":"/fixture.srt"}]}',
+                str_contains($url, 'dl.subdl.com') => $text,
+                default => throw new RuntimeException('Unexpected metadata lookup: ' . $url),
+            };
+            return ['status' => 200, 'body' => $body];
+        });
+        $selected = ['files' => [$ru, '/custom/chosen.ass'], 'names' => ['Chosen Russian', 'Custom'], 'charset' => ['WINDOWS-1251', 'UTF-8'], 'location' => SERVER_ID];
+        try {
+            VodItemImporter::run(['title' => 'Wrong.S01E02', 'file' => $file, 'subtitles' => $selected, 'download_subtitles' => 1] + $this->threadData(), 60, $this->tmdb([]));
+            $saved = json_decode($this->db->pdo->query('SELECT movie_subtitles FROM streams')->fetchColumn(), true);
+            foreach (['files', 'names', 'charset'] as $key) $this->assertSame($selected[$key], array_slice($saved[$key], 0, 2));
+            $this->assertCount(3, $saved['files']);
+            $this->assertStringEndsWith('.en.srt', $saved['files'][2]);
+            $provider = array_values(array_filter($calls, static fn($url) => str_contains($url, 'api.subdl.com')))[0];
+            $this->assertStringContainsString('imdb_id=tt1234567', $provider);
+            $this->assertStringContainsString('season_number=1', $provider);
+            $this->assertStringContainsString('episode_number=2', $provider);
+        } finally { foreach (glob($dir . '/*') as $path) unlink($path); rmdir($dir); }
+    }
+
+    public function testSubtitleFailureDoesNotLoseMovieOrLog(): void {
+        $this->expectOutputRegex('/Success!/');
+        $file = tempnam(sys_get_temp_dir(), 'vod-failure-');
+        $settings = ['vod_subtitles_enabled' => 1, 'vod_subtitle_providers' => '["subdl"]', 'vod_subdl_api_key' => 'fixture'];
+        SettingsManager::set($settings + SettingsManager::getAll());
+        $called = false;
+        \XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(static function () use (&$called) {
+            $called = true;
+            throw new \ValueError('bad provider payload');
+        });
+        try {
+            $data = ['file' => 's:' . SERVER_ID . ':' . $file, 'title' => 'Movie', 'type' => 'movie',
+                'disable_tmdb' => true, 'ignore_no_match' => true] + $this->threadData();
+            VodItemImporter::run($data, 60, $this->tmdb([]));
+            $this->assertTrue($called);
+            $this->assertSame(VodImportResultEvent::STATUS_IMPORTED, $this->results[0]->status);
+            $this->assertSame(1, (int) $this->db->pdo->query('SELECT COUNT(*) FROM streams s JOIN vod_import_logs l ON l.stream_id = s.id')->fetchColumn());
+        } finally { unlink($file); }
+    }
+
+    public function testExpiredSubtitleBudgetStillPersistsTheImport(): void {
+        $file = tempnam(sys_get_temp_dir(), 'vod-budget-');
+        \XcVm\Domain\Vod\VodProviderHttp::useHttpTransport(static function () { throw new RuntimeException('No request after the deadline'); });
+        SettingsManager::set(['vod_subtitles_enabled' => 1, 'vod_subtitle_providers' => '["podnapisi"]'] + SettingsManager::getAll());
+        ob_start();
+        try {
+            $data = ['file' => $file, 'subtitle_deadline' => microtime(true) - 1] + $this->threadData();
+            try {
+                VodItemImporter::persistImport($data, 2, $file, null, ['id' => 5], 1, 2, ['type' => 5, 'stream_source' => json_encode([$file]), 'stream_display_name' => 'Fixture'], [], []);
+            } catch (\XcVm\Domain\Vod\VodItemImportHalt) {}
+            $this->assertSame(VodImportResultEvent::STATUS_IMPORTED, $this->results[0]->status);
+            $this->assertSame(1, (int) $this->db->pdo->query('SELECT COUNT(*) FROM streams')->fetchColumn());
+        } finally { ob_end_clean(); unlink($file); }
     }
 
     public function testImportsAnM3uEpisodeIntoTheExistingSeries(): void {

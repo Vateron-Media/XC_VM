@@ -5,7 +5,7 @@ namespace XcVm\Domain\Vod;
 use XcVm\Core\Util\PublicAddress;
 use XcVm\Core\Util\NetworkUtils;
 
-/** HTTP for untrusted playlists/media: validate and pin DNS on every hop. */
+/** HTTP for untrusted playlists, media and provider URLs: validate and pin DNS on every hop. */
 final class VodHttp {
 	private static $rResolver = null;
 
@@ -96,6 +96,10 @@ final class VodHttp {
 	/** Body callbacks run only for a successful response, never a redirect body. */
 	public static function get(string $rURL, array $rOptions, callable $rWrite): array {
 		$rDeadline = microtime(true) + max(1, (int) ($rOptions[CURLOPT_TIMEOUT] ?? 30));
+		return self::request($rURL, $rOptions, $rWrite, $rDeadline);
+	}
+
+	public static function request(string $rURL, array $rOptions, callable $rWrite, float $rDeadline, bool $followRedirects = true): array {
 		for ($rHop = 0; $rHop <= 5; $rHop++) {
 			if (!VodM3uImport::httpUrl($rURL)) {
 				throw new \InvalidArgumentException('vod_m3u_invalid');
@@ -106,13 +110,13 @@ final class VodHttp {
 			$rCode = 0;
 			$rLocation = '';
 			$rType = '';
-			$rTimeout = (int) ceil($rDeadline - microtime(true));
+			$rTimeout = (int) ceil(($rDeadline - microtime(true)) * 1000);
 			if ($rTimeout <= 0) {
 				return ['ok' => false, 'url' => $rURL, 'content_type' => '', 'code' => 0];
 			}
 			$rOptions = array_replace($rOptions, [
 				CURLOPT_URL => $rURL, CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-				CURLOPT_PROXY => '', CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_TIMEOUT => $rTimeout,
+				CURLOPT_PROXY => '', CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_TIMEOUT_MS => $rTimeout,
 				CURLOPT_HEADERFUNCTION => static function ($rCurl, string $rHeader) use (&$rCode, &$rLocation, &$rType): int {
 					if (preg_match('#^HTTP/\S+\s+(\d+)#i', $rHeader, $rMatch)) {
 						$rCode = (int) $rMatch[1];
@@ -138,7 +142,7 @@ final class VodHttp {
 				$rOK = curl_exec($rCurl);
 				curl_close($rCurl);
 			}
-			if (in_array($rCode, [301, 302, 303, 307, 308], true) && $rLocation !== '' && $rHop < 5) {
+			if ($followRedirects && in_array($rCode, [301, 302, 303, 307, 308], true) && $rLocation !== '' && $rHop < 5) {
 				$rURL = self::resolve($rURL, $rLocation);
 				continue;
 			}

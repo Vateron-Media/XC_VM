@@ -14,7 +14,7 @@ use XcVm\Tests\Support\InstallSchema;
  */
 final class SettingsCheckboxesTest extends TestCase {
 	public function testEveryCheckboxOnTheSettingsPageIsOneAFullSaveTurnsOff(): void {
-		$rView = (string) file_get_contents(MAIN_HOME . 'Public/Views/admin/settings.php');
+		$rView = (string) file_get_contents(MAIN_HOME . 'Public/Views/admin/settings.php') . file_get_contents(MAIN_HOME . 'Public/Views/admin/vod_enrichment_settings.php');
 		preg_match_all('/<input[^>]*name="([a-z0-9_]+)"[^>]*type="checkbox"|<input[^>]*type="checkbox"[^>]*name="([a-z0-9_]+)"/', $rView, $rStatic);
 		preg_match_all("/\\['([a-z0-9_]+)', 'switch'/", $rView, $rCluster);
 		$rBoxes = array_filter(array_merge($rStatic[1], $rStatic[2], $rCluster[1]));
@@ -31,7 +31,7 @@ final class SettingsCheckboxesTest extends TestCase {
 
 	/** The settings page's boxes, the cluster switches included. */
 	private static function boxes(): array {
-		$rView = (string) file_get_contents(MAIN_HOME . 'Public/Views/admin/settings.php');
+		$rView = (string) file_get_contents(MAIN_HOME . 'Public/Views/admin/settings.php') . file_get_contents(MAIN_HOME . 'Public/Views/admin/vod_enrichment_settings.php');
 		preg_match_all('/<input[^>]*name="([a-z0-9_]+)"[^>]*type="checkbox"|<input[^>]*type="checkbox"[^>]*name="([a-z0-9_]+)"/', $rView, $rStatic);
 		preg_match_all("/\\['([a-z0-9_]+)', 'switch'/", $rView, $rCluster);
 		return array_values(array_unique(array_filter(array_merge($rStatic[1], $rStatic[2], $rCluster[1]))));
@@ -47,7 +47,7 @@ final class SettingsCheckboxesTest extends TestCase {
 	];
 
 	public function testEverySettingThePageOffersIsReadSomewhere(): void {
-		$rView = (string) file_get_contents(MAIN_HOME . 'Public/Views/admin/settings.php');
+		$rView = (string) file_get_contents(MAIN_HOME . 'Public/Views/admin/settings.php') . file_get_contents(MAIN_HOME . 'Public/Views/admin/vod_enrichment_settings.php');
 		preg_match_all('/name="([a-z0-9_]+)"/', $rView, $rNames);
 		$rFields = array_intersect(array_unique($rNames[1]), InstallSchema::columns('settings'));
 		$this->assertGreaterThan(100, count($rFields), 'the settings fields of the page');

@@ -56,14 +56,6 @@ class VodItemImporter {
 	/** What the importer reads of a TMDb episode, and so all a season_*.cache keeps of it. */
 	private const EPISODE_FIELDS = ['episode_number' => 0, 'name' => 0, 'id' => 0, 'air_date' => 0, 'overview' => 0, 'vote_average' => 0, 'still_path' => 0];
 
-	/** Plain letters => the lowercase Latin letters parseTitle() reads as them. */
-	private const LATIN_FOLD = [
-		'a' => 'àáâãäåāăąǎ', 'c' => 'çćĉċč', 'd' => 'ďđð', 'e' => 'èéêëēĕėęě', 'g' => 'ĝğġģ', 'h' => 'ĥħ',
-		'i' => 'ìíîïĩīĭįıǐ', 'j' => 'ĵ', 'k' => 'ķ', 'l' => 'ĺļľŀł', 'n' => 'ñńņňŉ', 'o' => 'òóôõöøōŏőǒ',
-		'r' => 'ŕŗř', 's' => 'śŝşšș', 't' => 'ţťŧț', 'u' => 'ùúûüũūŭůűųǔ', 'w' => 'ŵ', 'y' => 'ýÿŷ', 'z' => 'źżž',
-		'ae' => 'æ', 'oe' => 'œ', 'ss' => 'ß', 'th' => 'þ',
-	];
-
 	/** Script of a letter, for titleCandidates(): kana and kanji are one Japanese run. */
 	private const TITLE_SCRIPTS = [
 		'Latin' => '\\p{Latin}', 'Arabic' => '\\p{Arabic}', 'Cyrillic' => '\\p{Cyrillic}', 'Greek' => '\\p{Greek}',
@@ -273,48 +265,8 @@ class VodItemImporter {
 		return null;
 	}
 
-	/**
-	 * Lowercase Latin letters with an accent or a stroke, mapped to their plain
-	 * letters, for parseTitle(). A table of its own, not intl's Transliterator,
-	 * so a title compares the same whether PHP has intl or not.
-	 *
-	 * @return array<string, string>
-	 */
-	private static function latinFold(): array {
-		static $rMap = null;
-		if ($rMap === null) {
-			$rMap = [];
-			foreach (self::LATIN_FOLD as $rPlain => $rLetters) {
-				foreach (mb_str_split($rLetters, 1, 'UTF-8') as $rLetter) {
-					$rMap[$rLetter] = $rPlain;
-				}
-			}
-		}
-		return $rMap;
-	}
-
-	/**
-	 * Normalize a title for comparison.
-	 *
-	 * @param string $rTitle
-	 * @return string
-	 */
 	public static function parseTitle($rTitle) {
-		// Normalize separators: dash, underscore AND dot → space, so titles
-		// like "9-1-1" and abbreviations like "S.W.A.T." match regardless of
-		// how the parser rendered them: parsers give "S W A T", while TMDb
-		// gives "S.W.A.T.". Without dot normalization such titles scored
-		// ~53% and got filtered out by the threshold. The dot is also
-		// removed from the keep-set of the regex below. The comparison is
-		// symmetric on both sides — it doesn't break existing matches.
-		$rTitle = str_replace(['-', '_', '.'], ' ', (string) $rTitle);
-		$rTitle = mb_strtolower((string) preg_replace("/(?![=\$'€%-])\\p{P}/u", '', $rTitle), 'UTF-8');
-		// Letters are compared without their accents: providers write "Altı Üstü
-		// İstanbul" as "Alti Ustu Istanbul", which scored 70% against TMDb's name,
-		// under the match threshold. mb_strtolower() makes "İ" an "i" plus U+0307,
-		// a combining mark, which goes with the others.
-		$rTitle = (string) preg_replace('/\\p{Mn}/u', '', strtr($rTitle, self::latinFold()));
-		return trim((string) preg_replace('/\\s+/u', ' ', $rTitle));
+		return MetadataResolver::parseTitle($rTitle);
 	}
 
 	/**
@@ -712,9 +664,54 @@ class VodItemImporter {
 	 *
 	 * @param object $rTMDB TMDB client.
 	 * @param int|null $rYear
-	 * @return object|null
+	 * @return object|null|false False means an explicit IMDb ID failed; do not try other titles.
 	 */
 	public static function findTmdbMatch($rTMDB, array $rThreadData, array $rSettings, $rTitle, $rAltTitle, $rYear) {
+		$options = VodImportOptions::get($rSettings);
+		$override = MetadataResolver::titleOverride((string) $rTitle, $options);
+		$imdbID = $override !== null && preg_match('/^tt\d{7,9}$/i', $override) ? strtolower($override) : null;
+		if ($override === null && !empty($rSettings['vod_imdb_enabled'])) {
+			$imdbID = SubtitleDownloader::parseMediaInfo((string) ($rThreadData['file'] ?? ''), (string) $rThreadData['type'])['imdb_id'];
+		}
+		if ($override !== null && $imdbID === null) {
+			$rTitle = $override;
+			$rAltTitle = null;
+		}
+		$mode = $rThreadData['metadata_source'] ?? $options['default_metadata_source'];
+		$lookup = static function () use ($rTMDB, $rThreadData, $rSettings, $rTitle, $rYear, $options, $imdbID) {
+			if (empty($rSettings['vod_imdb_enabled'])) {
+				return null;
+			}
+			$type = $rThreadData['type'] === 'series' ? 'series' : 'movie';
+			$language = (string) ($rThreadData['language'] ?? $rSettings['tmdb_language'] ?? '');
+			if ($imdbID !== null) {
+				$resolved = MetadataResolver::tmdbFind($imdbID, $type, $language, (string) ($rSettings['tmdb_api_key'] ?? ''));
+			} else {
+				$resolved = MetadataResolver::resolve(['title' => (string) $rTitle, 'type' => $type, 'year' => $rYear], $language, $rSettings, $options);
+				if ($resolved !== null) {
+					$resolved['id'] = $resolved['tmdb_id'];
+				}
+			}
+			if (empty($resolved['id'])) {
+				return null;
+			}
+			$match = $type === 'series' ? $rTMDB->getTVShow((int) $resolved['id']) : $rTMDB->getMovie((int) $resolved['id']);
+			return is_object($match) && (int) $match->get('id') === (int) $resolved['id'] ? $match : null;
+		};
+		if ($imdbID !== null && !empty($rSettings['vod_imdb_enabled'])) {
+			return $lookup() ?? false;
+		}
+		if ($mode === 'imdb' && ($match = $lookup())) {
+			return $match;
+		}
+		$match = self::findTmdbByTitle($rTMDB, $rThreadData, $rSettings, $rTitle, $rAltTitle, $rYear);
+		if ($match || $mode !== 'tmdb_imdb') {
+			return $match;
+		}
+		return $lookup();
+	}
+
+	private static function findTmdbByTitle($rTMDB, array $rThreadData, array $rSettings, $rTitle, $rAltTitle, $rYear) {
 		$rYear = $rYear ? intval($rYear) : null;
 		foreach (self::titleCandidates((string) $rTitle, $rYear !== null) as $rIndex => $rCandidate) {
 			$rMatch = self::findBestTmdbMatch($rTMDB, $rThreadData, $rSettings, $rCandidate, $rIndex === 0 ? $rAltTitle : null, $rYear, $rIndex > 0);
@@ -1263,6 +1260,18 @@ class VodItemImporter {
 				throw new VodItemImportHalt();
 			}
 		}
+		if (empty($rThreadData['subtitles']) || !empty($rThreadData['download_subtitles'])) {
+			$rIdentity = $rMatch || $rSeries ? [
+				'tmdb_id' => $rMatch ? (int) $rMatch->get('id') : ((int) ($rSeries['tmdb_id'] ?? 0) ?: null),
+				'title' => $rMatch ? (string) $rMatch->get($rThreadData['type'] === 'movie' ? 'title' : 'name') : (string) ($rSeries['title'] ?? ''),
+				'imdb_id' => null,
+				'year' => $rMatch ? ((int) substr((string) $rMatch->get($rThreadData['type'] === 'movie' ? 'release_date' : 'first_air_date'), 0, 4) ?: null) : ((int) ($rSeries['year'] ?? 0) ?: null),
+				'season' => $rReleaseSeason,
+				'episode' => $rReleaseEpisode,
+			] : null;
+			$rSidecars = SubtitleDownloader::forImport($rThreadData, SettingsManager::getAll(), $rIdentity);
+			$rThreadData['subtitles'] = $rSidecars ?: ($rThreadData['subtitles'] ?? []);
+		}
 		if ($rThreadData['subtitles']) {
 			$rImportArray['movie_subtitles'] = $rThreadData['subtitles'];
 		}
@@ -1440,6 +1449,8 @@ class VodItemImporter {
 			echo "vod_import_item: invalid thread data\n";
 			return;
 		}
+		// Leave time to persist the import before the worker's external timeout.
+		$rThreadData['subtitle_deadline'] = microtime(true) + max(0, $rTimeout - 5);
 
 		$rThreadData['file'] = strval($rThreadData['file'] ?? '');
 		$rThreadData['directory'] = strval($rThreadData['directory'] ?? '');
@@ -1549,7 +1560,7 @@ class VodItemImporter {
 				foreach ($rPaths as $rIndex => $rFilename) {
 					// An import is matched on its title (an M3U entry's: its URL names
 					// nothing). The fallback, its folder's name, is tried as it is.
-					if ($rThreadData['import'] && $rIndex === 0) {
+					if ($rIndex === 0 && $rThreadData['import']) {
 						$rFilename = $rThreadData['title'];
 					}
 					echo 'Scanning: ' . $rFilename . "\n";
@@ -1602,6 +1613,10 @@ class VodItemImporter {
 							$rTriedTitles[] = $rTitle;
 							if (!$rThreadData['disable_tmdb']) {
 								$rFoundMatch = self::findTmdbMatch($rTMDB, $rThreadData, $rSettings, $rTitle, $rAltTitle, $rYear);
+								if ($rFoundMatch === false) {
+									self::reportResult($rThreadData, $rThreadType, $rFile, VodImportResultEvent::STATUS_NO_MATCH);
+									return;
+								}
 								if ($rFoundMatch) {
 									$rMatch = $rFoundMatch;
 								}
@@ -1618,6 +1633,10 @@ class VodItemImporter {
 							if (!empty($rSettings['tmdb_episode_by_title']) && !$rThreadData['disable_tmdb'] && isset($rRelease) && $rTitle && is_int($rReleaseSeason) && $rReleaseSeason > 0 && $rReleaseEpisode === null) {
 								$rEpisodeTitle = self::releaseEpisodeTitle($rRelease, $rFilename, $rReleaseSeason);
 								$rShow = $rEpisodeTitle !== null ? self::findTmdbMatch($rTMDB, $rThreadData, $rSettings, $rTitle, $rAltTitle, $rYear) : null;
+								if ($rShow === false) {
+									self::reportResult($rThreadData, $rThreadType, $rFile, VodImportResultEvent::STATUS_NO_MATCH);
+									return;
+								}
 								if ($rShow) {
 									$rEpisodeTitles = array_column(self::seasonEpisodes($rTMDB, $rShow->get('id'), $rReleaseSeason, $rLanguage), 'name', 'episode_number');
 									$rReleaseEpisode = self::matchEpisodeByTitle($rEpisodeTitle, $rEpisodeTitles, $rScore);

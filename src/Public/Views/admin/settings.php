@@ -2468,6 +2468,7 @@ use XcVm\Domain\Cluster\ReleaseCanary;
 					<div class="row">
 						<div class="col-12">
 							<h5 class="card-title mb-4"><?= $language::get('vod_import_matching') ?></h5>
+							<?php include __DIR__ . '/vod_enrichment_settings.php'; ?>
 							<div class="form-group row mb-4">
 									<label class="col-md-4 col-form-label" for="percentage_match">
 										<?= $language::get('match_percentage') ?>
@@ -3278,6 +3279,10 @@ LayoutRenderer::renderFooter('admin');
 <script>
 	(function() {
 		var $ = window.jQuery;
+
+		if (window.location.hash === '#vod-import') {
+			document.querySelector('[data-bs-target="#vod-import"]').click();
+		}
 
 		// select2
 		if ($ && $.fn.select2) {

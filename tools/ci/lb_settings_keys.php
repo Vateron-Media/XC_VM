@@ -25,6 +25,7 @@
 const SECRETS = [
 	'api_pass', 'dropbox_token', 'license', 'live_streaming_pass', 'maxmind_license_key',
 	'platform_api_key', 'recaptcha_v2_secret_key', 'redis_password', 'tmdb_api_key',
+	'vod_omdb_api_key', 'vod_opensubtitles_api_key', 'vod_subdl_api_key', 'vod_titlovi_username', 'vod_titlovi_password',
 ];
 
 /** The accessors themselves, whose dynamic reads are their callers'. */

@@ -123,6 +123,7 @@ plugins:
             Core Extension (xcvm_core): Ядро (xcvm_core)
             Migration Guide: Руководство по миграции
             Watch Folder: Отслеживаемая папка
+            VOD Metadata and Subtitles: Метаданные и субтитры VOD
             Restreaming YouTube: Рестрим YouTube
             Custom FFmpeg Commands: Свои команды FFmpeg
             Your Own FFmpeg Build: Своя сборка FFmpeg
@@ -202,6 +203,7 @@ nav:
           - Core Extension (xcvm_core): en/info/core-extension.md
           - Migration Guide: en/info/migration_guide.md
           - Watch Folder: en/info/watch_folder.md
+          - VOD Metadata and Subtitles: en/guides/vod-import-enrichment.md
           - Restreaming YouTube: en/info/youtube-restream.md
           - Custom FFmpeg Commands: en/info/custom-ffmpeg-command.md
           - Your Own FFmpeg Build: en/info/custom-ffmpeg-build.md

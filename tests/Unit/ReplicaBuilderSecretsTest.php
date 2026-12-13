@@ -33,6 +33,8 @@ final class ReplicaBuilderSecretsTest extends TestCase {
 		'api_pass' => 'sekret-api', 'live_streaming_pass' => 'sekret-live', 'redis_password' => 'sekret-redis', 'license' => 'sekret-licence',
 		'tmdb_api_key' => 'sekret-tmdb', 'maxmind_license_key' => 'sekret-maxmind', 'recaptcha_v2_secret_key' => 'sekret-recaptcha',
 		'dropbox_token' => 'sekret-dropbox', 'platform_api_key' => 'sekret-platform',
+		'vod_omdb_api_key' => 'sekret-omdb', 'vod_opensubtitles_api_key' => 'sekret-opensubtitles',
+		'vod_subdl_api_key' => 'sekret-subdl', 'vod_titlovi_username' => 'sekret-titlovi-user', 'vod_titlovi_password' => 'sekret-titlovi-password',
 	];
 
 	private ?string $rDir = null;
