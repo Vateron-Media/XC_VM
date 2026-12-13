@@ -236,7 +236,8 @@ class DelayCommand implements CommandInterface {
 		// A playlist can advance by several segments between passes.
 		foreach (glob(STREAMS_PATH . $rStreamID . '_*.ts*', GLOB_NOSORT) ?: [] as $rFile) {
 			if (preg_match('/^' . $rStreamID . '_(\d+)\.ts(?:\.enc)?$/D', basename($rFile), $rMatch)
-				&& (int) $rMatch[1] <= $rSequence && is_file($rFile)) {
+				&& (int) $rMatch[1] <= $rSequence && is_file($rFile)
+			) {
 				@unlink($rFile);
 			}
 		}

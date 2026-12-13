@@ -1299,7 +1299,17 @@ if (1 < $rICount) { ?>
 					exit();
 				}
 
-				echo json_encode(array('result' => false, 'data' => ($rReturn['data'] ?? array()), 'status' => $rReturn['status'], 'message' => $rReturn['data']['message'] ?? (isset($rReturn['data']['error']) ? $language::get($rReturn['data']['error']) : null)));
+				$rMessage = $rReturn['data']['message'] ?? (isset($rReturn['data']['error']) ? $language::get($rReturn['data']['error']) : '');
+				if (!$rMessage) {
+					$rMessage = $language::get(match ($rReturn['status']) {
+						STATUS_NO_SOURCES => 'stream_save_error_sources',
+						STATUS_EXISTS_SOURCE => 'stream_save_error_duplicate',
+						STATUS_INVALID_FILE => 'stream_save_error_file',
+						STATUS_INVALID_INPUT => 'stream_save_error_input',
+						default => 'stream_save_error_storage',
+					});
+				}
+				echo json_encode(array('result' => false, 'data' => ($rReturn['data'] ?? array()), 'status' => $rReturn['status'], 'message' => $rMessage));
 				exit();
 
 			case 'vod_playlist_preview':

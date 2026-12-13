@@ -96,7 +96,7 @@ class StreamService {
 				$rArray['epg_bindings'] = json_encode($picks);
 				$rSelectionSources = EpgSelectionGuide::selected(array_column($picks, 'source'), $sources);
 			} catch (InvalidArgumentException $e) {
-				return ['status' => STATUS_INVALID_INPUT, 'data' => $rData];
+				return ['status' => STATUS_INVALID_INPUT, 'data' => ['message' => $e->getMessage()]];
 			}
 		} elseif (array_key_exists('epg_pick_enabled', $rData)) {
 			$rArray['epg_bindings'] = null;

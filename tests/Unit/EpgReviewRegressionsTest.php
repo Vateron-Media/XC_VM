@@ -147,6 +147,31 @@ final class EpgReviewRegressionsTest extends TestCase {
 		$this->assertSame(['Created-channel archive'], $this->titles(5));
 	}
 
+	public function testUnavailableEpgEntryReturnsAnActionableSaveMessageWithoutChangingTheStream(): void {
+		foreach (ConstantsInitializer::statuses() as $name => $value) {
+			defined($name) || define($name, $value);
+		}
+		$saved = [];
+		foreach (['db', 'rUserInfo', 'rPermissions'] as $key) {
+			$saved[$key] = $GLOBALS[$key] ?? null;
+		}
+		$GLOBALS['db'] = $this->db;
+		$GLOBALS['rUserInfo'] = ['id' => 1, 'member_group_id' => 1];
+		$GLOBALS['rPermissions'] = ['is_admin' => 1, 'advanced' => []];
+		$this->db->query('INSERT INTO `streams` (`id`,`type`,`stream_display_name`,`stream_source`) VALUES(7,1,?,?);', 'Face TV', '["http://example.invalid/original.ts"]');
+		try {
+			$result = StreamService::process(['edit' => 7, 'stream_source' => ['http://example.invalid/changed.ts'], 'server_tree_data' => '[]', 'epg_pick_enabled' => 1, 'epg_picks' => '[{"source":1,"channel":"FaceHD.ba"}]']);
+			$this->assertSame(STATUS_INVALID_INPUT, $result['status']);
+			$this->assertSame("EPG entry 'FaceHD.ba' in source 'Input 1' is unavailable. Remove it or select an available entry before saving.", $result['data']['message']);
+			$this->db->query('SELECT `stream_source` FROM `streams` WHERE `id` = 7;');
+			$this->assertSame('["http://example.invalid/original.ts"]', $this->db->get_col());
+		} finally {
+			foreach ($saved as $key => $value) {
+				$GLOBALS[$key] = $value;
+			}
+		}
+	}
+
 	public function testARejectedChannelUpdateRollsBackTheEntireStreamWrite(): void {
 		foreach (ConstantsInitializer::statuses() as $name => $value) {
 			defined($name) || define($name, $value);
