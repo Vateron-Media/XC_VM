@@ -218,7 +218,7 @@ class StreamsCronJob implements CommandInterface {
 				// take (delay, created channels) must keep the PHP monitor it has,
 				// not have a second one spawned beside it every pass.
 				if ($rMigrate && !$rIsSupervised && ProcessManager::isMonitorAlive($rStream['monitor_pid'], $rStream['stream_id'])) {
-					if (StreamProcess::superviseStream(intval($rStream['stream_id']), false)) {
+					if (StreamProcess::superviseStream(intval($rStream['stream_id']), false, rAdoptOnly: true)) {
 						echo 'Handed over to the fanout supervisor.' . "\n\n";
 						continue;
 					}

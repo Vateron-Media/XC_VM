@@ -528,15 +528,32 @@ class FanoutClient {
 	 * @param array $rSpec     Spec: sources (label/cmd/fallback_cmd/probe_cmd),
 	 *                         policy, health, pid/errors/log paths, server_id,
 	 *                         adopt_match — see StreamProcess::buildSupervisorSpec().
-	 * @return bool True when the daemon took it (204); false when it is
-	 *              unreachable, not accepting hand-overs (501) or refused the spec.
+	 * @param string|null $rError Safe diagnostic for the stream log on failure.
+	 * @return bool True on 204 or when supervision is confirmed after a lost reply.
 	 */
-	public static function supervise(int $rStreamID, array $rSpec): bool {
+	public static function supervise(int $rStreamID, array $rSpec, ?string &$rError = null): bool {
+		$rError = null;
 		$rBody = json_encode($rSpec, JSON_UNESCAPED_SLASHES);
 		if ($rBody === false) {
+			$rError = json_last_error_msg();
 			return false;
 		}
-		return self::request('PUT', '/monitor/' . $rStreamID, $rBody, 2, 5)['code'] === 204;
+		$rResponse = self::request('PUT', '/monitor/' . $rStreamID, $rBody, 2, 5);
+		$rCode = $rResponse['code'];
+		if ($rCode === 204 || ($rCode === 0 && self::isSupervised($rStreamID) === true)) {
+			return true;
+		}
+		// The daemon can quote command arguments (including credentials).
+		// Log only known reasons, never the raw response or the spec.
+		$rError = match ($rCode) {
+			0 => 'control socket unavailable (curl ' . $rResponse['errno'] . ')',
+			400 => str_contains((string) $rResponse['body'], 'is not allowed')
+				? 'HTTP 400: executable or driver not allowed'
+				: 'HTTP 400: invalid supervisor spec',
+			501 => 'HTTP 501: supervision disabled',
+			default => 'HTTP ' . $rCode,
+		};
+		return false;
 	}
 
 	/**

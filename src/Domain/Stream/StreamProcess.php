@@ -1777,8 +1777,8 @@ class StreamProcess {
 	 * has to run under the PHP monitor (not found, a kind the supervisor does not
 	 * take, or — on-node — no daemon ingest to feed).
 	 *
-	 * On-node ($rPortable === null): registers the stream's ingest with the local
-	 * daemon and writes its HLS key/iv, because both are baked into the commands.
+	 * On-node ($rPortable === null): register ingest with the local daemon.
+	 * Keep the current HLS key/IV when adopting a running encoder.
 	 *
 	 * Portable mode ($rPortable !== null, 4b-i): composes a node-agnostic spec for
 	 * a serve-only LB — node-local values become placeholder tokens (the ingest
@@ -1788,9 +1788,10 @@ class StreamProcess {
 	 * @param int $rStreamID Stream id.
 	 * @param array|null $rPortable Portable-mode options (`features`, `server_id`),
 	 *   or null for the on-node spec.
+	 * @param bool $rAdopting Reuse the running encoder's encryption material.
 	 * @return array|null The spec for FanoutClient::supervise(), or null.
 	 */
-	public static function buildSupervisorSpec(int $rStreamID, ?array $rPortable = null): ?array {
+	public static function buildSupervisorSpec(int $rStreamID, ?array $rPortable = null, bool $rAdopting = false): ?array {
 		global $rSettings, $rServers, $rFFMPEG_CPU, $rFFMPEG_GPU, $rFFPROBE;
 		// Portable mode (4b-i): compose a node-agnostic Spec for a serve-only LB —
 		// node-local values become placeholder tokens the target node resolves, and
@@ -1896,11 +1897,16 @@ class StreamProcess {
 			// ffmpeg, encrypts — set via the ingest registration).
 			$rIngestSock = '{ingest_sock}';
 		} else {
-			self::writeStreamKeyIv($rStreamID);
+			if (!$rAdopting) {
+				self::writeStreamKeyIv($rStreamID);
+			}
 			// Loopback included: the playlist declares AES-128 whenever encrypt_hls is
 			// on (HLSGenerator::tokenizeDaemonPlaylist), so a daemon fed without the
 			// key served plain segments no player could decrypt.
 			[$rEncKey, $rEncIV] = $rEncrypt ? IngestFeeder::streamKey($rStreamID) : [null, null];
+			if ($rEncrypt && $rEncKey === null) {
+				return null;
+			}
 			$rIngestSock = FanoutClient::registerIngest($rStreamID, $rEncKey, $rEncIV);
 			if ($rIngestSock === null) {
 				return null; // no daemon to feed: the stream runs the legacy way
@@ -2141,6 +2147,16 @@ class StreamProcess {
 		@unlink(STREAMS_PATH . $rStreamID . '_.monitor');
 	}
 
+	/** Match the daemon's adopt.go: only the PID file and the exact playlist path count. */
+	private static function adoptablePid(int $rStreamID): int {
+		$rPID = self::launchedPid($rStreamID);
+		if ($rPID <= 0) {
+			return 0;
+		}
+		$rCommand = (string) @file_get_contents('/proc/' . $rPID . '/cmdline');
+		return str_contains($rCommand, STREAMS_PATH . $rStreamID . '_.m3u8') ? $rPID : 0;
+	}
+
 	/**
 	 * Hand a live stream to the fanout daemon's supervisor — what startMonitor()
 	 * does instead of spawning a PHP watchdog.
@@ -2153,10 +2169,17 @@ class StreamProcess {
 	 *
 	 * @param int  $rStreamID Stream id.
 	 * @param bool $rRestart  Restart it (an admin start/restart) rather than take it as it is.
+	 * @param bool $rAdoptOnly Cron must never start a second producer beside a PHP watchdog.
 	 * @return bool True when the daemon is now supervising it; false = run the PHP monitor.
 	 */
-	public static function superviseStream(int $rStreamID, bool $rRestart): bool {
+	public static function superviseStream(int $rStreamID, bool $rRestart, bool $rAdoptOnly = false): bool {
 		if (!self::supervisionEnabled()) {
+			return false;
+		}
+		// Skip PHP Loopback and LLOD before building a spec or registering ingest (#538).
+		$rPID = $rRestart ? 0 : self::adoptablePid($rStreamID);
+		$rAdopting = $rPID > 0;
+		if ($rAdoptOnly && !$rAdopting) {
 			return false;
 		}
 		// Asked before anything is touched: a daemon that is down or not taking
@@ -2174,44 +2197,43 @@ class StreamProcess {
 			// key/iv, which the cleanup would otherwise delete.
 			self::killPhpMonitor($rStreamID);
 			FanoutClient::release($rStreamID);
-			self::killProducer($rStreamID, false);
+			self::killProducer($rStreamID);
 			shell_exec('rm -f ' . STREAMS_PATH . intval($rStreamID) . '_*');
+		} elseif (!$rAdopting && self::runningProducerPid($rStreamID) > 0) {
+			return false;
 		}
 
 		// Built before anything of a running stream is touched: a stream the
 		// daemon will not take keeps its PHP monitor and its encoder as they are.
-		$rSpec = self::buildSupervisorSpec($rStreamID);
+		$rSpec = self::buildSupervisorSpec($rStreamID, rAdopting: $rAdopting);
 		if ($rSpec === null) {
 			return false;
 		}
 
-		$rAdopting = false;
-		if (!$rRestart) {
-			// One watchdog at a time: the PHP monitor goes before the daemon takes
-			// over, and a producer the daemon cannot adopt goes with it.
-			self::killPhpMonitor($rStreamID);
-			$rAdopting = self::killProducer($rStreamID, true);
-		}
-
-		// The daemon is the monitor now: record its pid where the panel looks for
-		// "is anything watching this stream" BEFORE handing over. The reconcile
-		// releases any supervised stream whose row reads stopped, and must not
-		// catch this one in the moment between the hand-over and this write. A
-		// fresh start is marked in progress until the reconcile sees it confirmed;
-		// an adopted, already-running one keeps its status and start time.
+		// Reconcile releases stopped rows, so mark a fresh start in progress
+		// before PUT. A running stream already has a live row and keeps it
+		// and its PHP watchdog until the daemon accepts this particular spec.
 		$rDaemonPID = intval($rStates['daemon_pid'] ?? 0) ?: null;
-		if ($rAdopting) {
-			StreamStateWriter::update(intval($rStreamID), intval(SERVER_ID), ['monitor_pid' => $rDaemonPID], self::db());
-		} else {
+		if (!$rAdopting) {
+			if (!$rRestart) {
+				self::killPhpMonitor($rStreamID);
+			}
 			StreamStateWriter::update(intval($rStreamID), intval(SERVER_ID), ['monitor_pid' => $rDaemonPID, 'pid' => null, 'stream_status' => 2, 'to_analyze' => 0, 'stream_started' => time(), 'current_source' => $rSpec['sources'][0]['label']], self::db());
+		} elseif (self::adoptablePid($rStreamID) !== $rPID) {
+			return false; // PHP restarted the producer while the spec was being built.
 		}
 
-		if (!FanoutClient::supervise($rStreamID, $rSpec)) {
-			// Refused after all. Make sure the daemon holds nothing for this stream
-			// before a PHP monitor starts a second producer for it; the PHP
-			// monitor records its own pid over the daemon's.
-			FanoutClient::release($rStreamID);
+		if (!FanoutClient::supervise($rStreamID, $rSpec, $rError)) {
+			self::noteProducer($rStreamID, 'Fanout supervision failed: ' . $rError);
+			// DELETE also kills an adopted encoder if the PUT reply was lost.
+			if (!$rAdopting) {
+				FanoutClient::release($rStreamID);
+			}
 			return false;
+		}
+		if ($rAdopting) {
+			self::killPhpMonitor($rStreamID);
+			StreamStateWriter::update($rStreamID, intval(SERVER_ID), ['monitor_pid' => $rDaemonPID], self::db());
 		}
 		self::recordCommand($rStreamID, $rSpec);
 		self::updateStream($rStreamID);
@@ -2260,26 +2282,18 @@ class StreamProcess {
 		return strpos($rCmd, ' remux ') !== false && strpos($rCmd, FanoutClient::binaryPath()) !== false;
 	}
 
-	/**
-	 * End this stream's running producer, if it has one — or, with $rKeepAdoptable,
-	 * only if the daemon could not adopt it: adoption needs the producer's command
-	 * line to name this stream's playlist (spec adopt_match), which ffmpeg and the
-	 * native remuxer do and the PHP LLOD segmenter and PHP loopback relay do not.
-	 * Left running, one of those would share the stream's files with the
-	 * replacement the daemon starts.
-	 *
-	 * @return bool True when an adoptable producer was left running.
-	 */
-	private static function killProducer(int $rStreamID, bool $rKeepAdoptable): bool {
+	private static function runningProducerPid(int $rStreamID): int {
 		$rPID = self::pidFromFileOrColumn($rStreamID, 'pid', '_.pid');
-		if ($rPID <= 0 || !ProcessChecker::checkPID($rPID, [$rStreamID . '_.m3u8', $rStreamID . '_%d.ts', 'LLOD[' . $rStreamID . ']', 'Loopback[' . $rStreamID . ']'])) {
-			return false;
+		$rNames = [$rStreamID . '_.m3u8', $rStreamID . '_%d.ts', 'LLOD[' . $rStreamID . ']', 'Loopback[' . $rStreamID . ']'];
+		return $rPID > 0 && ProcessChecker::checkPID($rPID, $rNames) ? $rPID : 0;
+	}
+
+	/** End this stream's producer on an explicit restart or stop. */
+	private static function killProducer(int $rStreamID): void {
+		$rPID = self::runningProducerPid($rStreamID);
+		if ($rPID > 0) {
+			posix_kill($rPID, 9);
 		}
-		if ($rKeepAdoptable && strpos((string) @file_get_contents('/proc/' . $rPID . '/cmdline'), STREAMS_PATH . $rStreamID . '_.m3u8') !== false) {
-			return true;
-		}
-		posix_kill($rPID, 9);
-		return false;
 	}
 
 	/**
@@ -2554,11 +2568,7 @@ class StreamProcess {
 			posix_kill($rMonitor, 9);
 		}
 
-		$rPID = self::pidFromFileOrColumn($rStreamID, 'pid', '_.pid');
-
-		if (0 < $rPID && ProcessChecker::checkPID($rPID, [$rStreamID . '_.m3u8', $rStreamID . '_%d.ts', 'LLOD[' . $rStreamID . ']', 'Loopback[' . $rStreamID . ']']) && is_numeric($rPID)) {
-			posix_kill($rPID, 9);
-		}
+		self::killProducer($rStreamID);
 
 		ConnectionTracker::clearQueue(intval($rStreamID));
 
