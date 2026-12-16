@@ -218,9 +218,9 @@ def _protect_inline(text, glossary, tr=None, memo=None):
     text = re.sub(r"(?<=\])\([^)]*\)", keep, text)  # link target (url)
     text = re.sub(r"https?://[^\s)]+", keep, text)  # bare URLs
     text = re.sub(r"</?[A-Za-z][^>]*>", keep, text)  # HTML tags
-    # Named placeholders ({bin}), printf specs (%s, %1$d) and HTML entities.
+    # Named placeholders ({bin}, :channel), printf specs (%s, %1$d) and HTML entities.
     # Letter-led {name} never collides with the numeric {N} sentinels above.
-    text = re.sub(r"\{[A-Za-z_]\w*\}|%(?:\d+\$)?[sdf]|&#?\w+;", keep, text)
+    text = re.sub(r"\{[A-Za-z_]\w*\}|(?<![\w:]):[A-Za-z_]\w*|%(?:\d+\$)?[sdf]|&#?\w+;", keep, text)
     for term in glossary:
         text = re.sub(rf"(?<![\w-])({re.escape(term)}){_POSS}(?![\w-])", keep1, text)
     return text, store
