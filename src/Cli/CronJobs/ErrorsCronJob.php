@@ -160,7 +160,8 @@ class ErrorsCronJob implements CommandInterface {
 			while ($current = fstat($fp)) {
 				$offset = $bytes + $kept;
 				if ([$current['dev'], $current['ino']] !== $identity
-					|| $current['nlink'] !== 1 || $current['size'] < $offset) {
+					|| $current['nlink'] !== 1 || $current['size'] < $offset
+				) {
 					return;
 				}
 				if (!$alive && $current['size'] === $bytes) {

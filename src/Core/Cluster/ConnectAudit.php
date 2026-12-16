@@ -234,7 +234,7 @@ final class ConnectAudit {
 		if ($rWas === $rNow) {
 			return;
 		}
-		if ($rWas === '0' && $rNow === '1') {
+		if ($rWas === '0') {
 			self::forget();
 		}
 		@file_put_contents($rFile, $rNow);
