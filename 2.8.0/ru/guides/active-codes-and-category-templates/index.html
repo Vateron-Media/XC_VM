@@ -1,0 +1,3707 @@
+
+<!doctype html>
+<html lang="ru" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="XC_VM IPTV panel — user and developer documentation">
+      
+      
+      
+        <link rel="canonical" href="https://vateron-media.github.io/XC_VM/2.8.0/ru/guides/active-codes-and-category-templates/">
+      
+      
+        <link rel="prev" href="../../administration/backup-strategy/">
+      
+      
+        <link rel="next" href="../../administration/operations/">
+      
+      
+        
+          <link rel="alternate" href="../../../guides/active-codes-and-category-templates/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="ru">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Коды активации и шаблоны категорий - XC_VM</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#xc_vm" class="md-skip">
+          Перейти к содержанию
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Верхний колонтитул">
+    <a href="../../" title="XC_VM" class="md-header__button md-logo" aria-label="XC_VM" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            XC_VM
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Коды активации и шаблоны категорий
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Выберите язык">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../guides/active-codes-and-category-templates/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="ru" class="md-select__link">
+              Русский
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Поиск" placeholder="Поиск" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Поиск">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Очистить" aria-label="Очистить" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Инициализация поиска
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Vateron-Media/XC_VM" title="Перейти к репозиторию" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Vateron-Media/XC_VM
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Вкладки" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Главная
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../administration/first-start/" class="md-tabs__link">
+          
+  
+  
+  Руководства пользователя
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/swagger/" class="md-tabs__link">
+          
+  
+  
+  Документация разработчика
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Навигация" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="XC_VM" class="md-nav__button md-logo" aria-label="XC_VM" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    XC_VM
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Vateron-Media/XC_VM" title="Перейти к репозиторию" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Vateron-Media/XC_VM
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Главная
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Руководства пользователя
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Руководства пользователя
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_1" id="__nav_2_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Администрирование
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Администрирование
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/first-start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Установка и первый вход
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/streams-and-epg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Трансляции и EPG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/lines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Линии абонентов
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../epg-merge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Объединение источников EPG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/ssl-generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Генерация SSL-сертификата
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/server-update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обновление сервера
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/php-8.3-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обновление PHP до 8.3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/main-lb-cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MAIN и балансировщики нагрузки
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/server-diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Диагностика сервера
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/panel-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Panel Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/reseller-system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Система реселлеров
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/reseller-bouquets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reseller Bouquets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/user-proxy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/backup-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Стратегия резервного копирования
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Коды активации и шаблоны категорий
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Эксплуатация
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Кастомизация
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Кастомизация
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../translations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Переводы интерфейса
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Диагностика
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Диагностика
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../diagnostics-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сервис диагностики
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Информация и FAQ
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Информация и FAQ
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../info/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../info/licensing-and-activation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Лицензирование и активация
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../info/core-extension/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ядро (xcvm_core)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../info/migration_guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Руководство по миграции
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../info/watch_folder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Отслеживаемая папка
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vod-import-enrichment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Метаданные и субтитры VOD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../info/youtube-restream/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рестрим YouTube
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../info/custom-ffmpeg-command/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Свои команды FFmpeg
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../info/custom-ffmpeg-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Своя сборка FFmpeg
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Документация разработчика
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Документация разработчика
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Справочник API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Справочник API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/swagger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Интерактивный API (Swagger)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Архитектура
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Архитектура
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/documentation-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Аудит документации
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обзор архитектуры
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/autoloader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Автозагрузка (PSR-4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/bootstrap-contexts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Контексты бутстрапа
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/core-wiring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сборка и регистрация ядра
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/module-authoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Создание модулей
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/module-lifecycle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Жизненный цикл модулей
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/module-extension-points/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Точки расширения модулей
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/source-drivers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Драйверы источников
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/http-request-handling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обработка HTTP-запросов
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/admin-ajax-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AJAX-API админки
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/streaming-subsystem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Подсистема стриминга
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/streaming-diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Диагностика стриминга
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/ts-delivery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Доставка MPEG-TS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cluster-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API кластера (MAIN ↔ LB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/cluster-seams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Швы кластера
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/event-system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Система событий
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/exception-hierarchy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Иерархия исключений
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/caching-and-redis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Кэширование и Redis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/navbar-rendering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рендеринг навбара
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рабочий процесс разработчика
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Рабочий процесс разработчика
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dev-workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Процесс разработки
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI-инструменты и консоль
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../database-migrations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Миграции базы данных
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phpunit-phar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Юнит-тесты
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../refactoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Автоматический рефакторинг (Rector)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Флаги функций
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../process-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Управление процессами
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Безопасность и доступ
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Безопасность и доступ
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authentication-and-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Аутентификация и сессии
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../permissions-and-rbac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Права и RBAC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Валидация ввода
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../error-handling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обработка ошибок
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Интеграции
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Интеграции
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geoip-isp-and-geo-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GeoIP, ISP и гео-маршрутизация
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../device-detection-and-stb-locking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Определение устройств и STB-блокировки
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ministra-browser-emulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Эмуляция Ministra STB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ucs-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Интеграция UCS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сборка и релиз
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Сборка и релиз
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/update-system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Механизм обновлений
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/dependency-inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Проверка зависимостей безопасности
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../builds/build_system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Система сборки (MAIN и LB)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../builds/updates_checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Чеклист перед релизом
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../builds/patch_builds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Патч-сборки
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Содержание">
+  
+  
+  
+    
+  
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="xc_vm"><a id="xc_vm-master-guide-active-codes-category-templates"></a>XC_VM Основное руководство: Активные коды и шаблоны категорий<a class="headerlink" href="#xc_vm" title="Permanent link">&para;</a></h1>
+<p>Полное техническое и операционное руководство по <strong>Активные коды (Интеллектуальная система активации)</strong> и <strong>Шаблоны категорий (виртуализация макета и синхронизация в реальном времени)</strong> в платформе управления IPTV XC_VM.</p>
+<hr />
+<h1 id="_1"><a id="table-of-contents"></a>содержание<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
+<ol>
+<li><a href="#1-executive-architectural-overview">Краткий архитектурный обзор</a></li>
+<li><a href="#2-part-i-active-codes-system-smart-activation-codes">Part I: Active Codes System (Smart Activation Codes)</a></li>
+<li><a href="#21-the-problem-it-solves-architectural-philosophy">2.1 The Problem It Solves &amp; Architectural Philosophy</a></li>
+<li><a href="#22-stock-mode-the-delayed-countdown-lifecycle">2.2 Stock Mode &amp; The Delayed Countdown Lifecycle</a></li>
+<li><a href="#23-subscriber-account-generation-isolation-is_activecode">2.3 Создание и изоляция учетной записи подписчика (<code>is_activecode</code>)</a></li>
+<li><a href="#24-generation-capabilities-customization">2.4 Generation Capabilities &amp; Customization</a></li>
+<li><a href="#25-batch-manager-mass-edit-engine">2.5 Пакетный менеджер и механизм массового редактирования</a></li>
+<li><a href="#26-security-isp-lock-device-binding">2.6 Security, ISP Lock &amp; Device Binding</a></li>
+<li><a href="#27-client-activation-portal-rest-api-integration">2.7 Client Activation Portal &amp; REST API Integration</a></li>
+<li><a href="#28-role-based-permissions-admin-vs-reseller">2.8 Role-Based Permissions (Admin vs. Reseller)</a></li>
+<li><a href="#3-part-ii-category-templates-system-virtual-layouts-real-time-sync">Part II: Category Templates System (Virtual Layouts &amp; Real-Time Sync)</a></li>
+<li><a href="#31-the-concept-of-layout-virtualization">3.1 The Concept of Layout Virtualization</a></li>
+<li><a href="#32-core-capabilities-editor-interface">3.2 Core Capabilities &amp; Editor Interface</a></li>
+<li><a href="#33-template-permissions-system-shared-and-private">3.3 Права доступа к шаблону: Системные, общие и личные</a></li>
+<li><a href="#34-the-custom_data-payload-structure">3.4 Структура полезной нагрузки <code>custom_data</code></a></li>
+<li><a href="#35-real-time-propagation-live-cache-signals">3.5 Real-Time Propagation &amp; Live Cache Signals</a></li>
+<li><a href="#36-attached-subscribers-metric-real-time-tracking">3.6 Attached Subscribers Metric &amp; Real-Time Tracking</a></li>
+<li><a href="#4-part-iii-synergistic-integration-active-codes-category-templates">Part III: Synergistic Integration: Active Codes + Category Templates</a></li>
+<li><a href="#5-part-iv-database-schemas-data-flow-diagrams">Part IV: Database Schemas &amp; Data Flow Diagrams</a></li>
+<li><a href="#6-part-v-administrator-reseller-operational-manual">Part V: Administrator &amp; Reseller Operational Manual</a></li>
+</ol>
+<hr />
+<h1 id="1"><a id="1-executive-architectural-overview"></a>1. Исполнительный архитектурный обзор<a class="headerlink" href="#1" title="Permanent link">&para;</a></h1>
+<p>Современные IPTV-сервисы требуют высокой гибкости, быстрого распространения и персонализированного обслуживания абонентов без ущерба для стабильности сервера или увеличения объема операций с базами данных.</p>
+<p><strong>XC_VM Платформа</strong> объединяет две мощные доменные подсистемы:
+1. <strong>Система активных кодов</strong>: Архитектура распространения кода без проблем, которая отделяет покупки в кредит от затрат времени. Реселлеры могут генерировать сотни или тысячи кодов активации на складе; срок действия подписки начинается только тогда, когда клиент фактически включает свое устройство.
+2. <strong>Система шаблонов категорий</strong>: Механизм компоновки категорий с нулевыми издержками. Вместо создания избыточных потоков или изменения таблиц глобальной базы данных упорядочение, переименование и скрытие категорий динамически виртуализируются для каждой абонентской линии и синхронизируются в режиме реального времени между подключенными игроками с помощью высокоскоростных сигналов демона.</p>
+<p>Вместе они позволяют операторам предоставлять индивидуальные пакеты премиум-подписки, разработанные специально для определенной демографической группы, реселлеров или сезонных мероприятий.</p>
+<pre class="mermaid"><code>graph TD
+    A[Admin / Reseller Panel] --&gt;|1. Create Customized Layout| B(Category Templates)
+    A --&gt;|2. Generate Stock Codes| C(Active Codes Engine)
+    B --&gt;|Assign Layout| C
+    C --&gt;|Stores as Inactive Stock| D[(Database: lines &amp; activation_codes)]
+    D --&gt;|Client Enters Code| E[Subscriber Activation Portal / API]
+    E --&gt;|Triggers Countdown &amp; Signal| F[Live Stream Proxy &amp; Player Apps]
+    B --&gt;|Real-Time Update| G[Auto-Sync Engine]
+    G --&gt;|Dispatches Line Signal| F</code></pre>
+<hr />
+<h1 id="2-i"><a id="2-part-i-active-codes-system-smart-activation-codes"></a>2. Часть I: Система активных кодов (Интеллектуальные коды активации)<a class="headerlink" href="#2-i" title="Permanent link">&para;</a></h1>
+<h2 id="21"><a id="21-the-problem-it-solves-architectural-philosophy"></a>2.1 Проблема, которую он решает, и философия архитектуры<a class="headerlink" href="#21" title="Permanent link">&para;</a></h2>
+<p>В устаревшем промежуточном программном обеспечении IPTV:
+- При создании строки немедленно запускается таймер истечения срока действия (<code>exp_date = time() + duration</code>), даже если карта или код неделями хранятся в магазине посредников или на цифровой торговой площадке.
+- Торговые посредники рискуют потерять деньги из-за непроданного инвентаря.
+- Тысячи бездействующих тестовых или стандартных учетных записей загромождают таблицы активных подписчиков, снижая производительность индексирования базы данных и замедляя выполнение запросов.</p>
+<p><strong>Решение с активным кодом</strong>:
+Активные коды означают <strong>Цифровая инвентаризация с нулевым риском</strong>. Реселлеры приобретают кредиты и генерируют пакетные коды с заранее определенными букетами, подключениями и шаблонами категорий. Таймер истечения срока действия остается замороженным до тех пор, пока клиент не подключится.</p>
+<hr />
+<h2 id="22"><a id="22-stock-mode-the-delayed-countdown-lifecycle"></a>2.2 Режим запаса и жизненный цикл отложенного обратного отсчета<a class="headerlink" href="#22" title="Permanent link">&para;</a></h2>
+<p>Активный код переходит через четыре четко определенных рабочих состояния:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Государство</th>
+<th style="text-align: center;">Код состояния</th>
+<th style="text-align: left;">Представление базы данных</th>
+<th style="text-align: left;">Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Stock / Ready</strong></td>
+<td style="text-align: center;"><code>1</code></td>
+<td style="text-align: left;"><code>exp_date = NULL</code>, <code>activated_at = NULL</code></td>
+<td style="text-align: left;">Код готов к продаже или распространению. Срок действия подписки не изменен и заморожен.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Active / Bound</strong></td>
+<td style="text-align: center;"><code>2</code></td>
+<td style="text-align: left;"><code>exp_date = NOW() + PackageDuration</code>, <code>activated_at = NOW()</code></td>
+<td style="text-align: left;">Абонент активировал код через портал или приложение player. Начинается обратный отсчет времени трансляции.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Expired</strong></td>
+<td style="text-align: center;"><code>3</code></td>
+<td style="text-align: left;"><code>exp_date &lt; NOW()</code></td>
+<td style="text-align: left;">Срок действия подписки истек. Доступ ограничен до продления.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Disabled / Banned</strong></td>
+<td style="text-align: center;"><code>0</code></td>
+<td style="text-align: left;"><code>admin_enabled = 0</code> или <code>enabled = 0</code></td>
+<td style="text-align: left;">Код был отозван вручную или помечен как ненадлежащий.</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; Stock: Batch / Single Generation
+    Stock --&gt; Active: First Client Login / Portal Activation
+    Active --&gt; Expired: Duration Elapsed (exp_date reached)
+    Expired --&gt; Active: Reseller Renewal
+    Active --&gt; Disabled: Administrative Suspension
+    Stock --&gt; Disabled: Revocation / Delete</code></pre>
+<hr />
+<h2 id="23-is_activecode"><a id="23-subscriber-account-generation-isolation-is_activecode"></a>2.3 Создание и изоляция учетной записи подписчика (<code>is_activecode</code>)<a class="headerlink" href="#23-is_activecode" title="Permanent link">&para;</a></h2>
+<p>Каждый сгенерированный активный код поддерживается собственной записью подписчика в таблице <code>lines</code>, но с важным отличием:
+- <strong>Помеченный атрибут</strong>: <code>lines.is_activecode = 1</code>
+- <strong>Преимущество изоляции</strong>: Стандартное представление <strong>Управление линиями</strong> (<code>lines.php</code>) фильтрует <code>is_activecode = 0</code>. Это предотвращает разбухание основного представления управления подписчиками из-за тысяч складских кодов.
+- <strong>Специализированное управление</strong>: Управление активными кодами осуществляется исключительно на их собственном выделенном портале (<code>active_codes.php</code> и <code>reseller/active_codes.php</code>), дополненном пакетными фильтрами, утилитами экспорта и массовыми операциями.</p>
+<hr />
+<h2 id="24"><a id="24-generation-capabilities-customization"></a>2.4 Возможности генерации и кастомизации<a class="headerlink" href="#24" title="Permanent link">&para;</a></h2>
+<p>При создании кодов (единичных или массовых) администраторы и торговые посредники могут настроить:
+1. <strong>Количество и формат кода</strong>:
+   - Массовое количество (до 1000 штук в партии).
+   - Пользовательский префикс (например,, <code>VIP-</code>, <code>GOLD-</code>, <code>PROMO-</code>).
+   - Длина кода (от 8 до 16 буквенно-цифровых символов) с криптографической случайностью.
+2. <strong>Пакет услуг и цены</strong>:
+   - Выбор пакета услуг определяет стоимость кредита и его продолжительность (например, 1 месяц, 3 месяца, 12 месяцев).
+   - С реселлеров автоматически списываются кредиты. Администраторы генерируют кредиты без ограничений.
+3. <strong>Выбор букета</strong>:
+   - По умолчанию используются букеты, входящие в комплект выбранной посылки.
+   - Позволяет детально настроить включение или исключение определенных букетов (например, только для спорта, только для семьи).
+4. <strong>Привязка к шаблону категории</strong>:
+   - Прямое присвоение значения <strong>Шаблон категории</strong> (<code>category_template_id</code>).
+   - Сгенерированный код автоматически наследует пользовательский порядок категорий, переименовывает и скрывает категории.
+5. <strong>Выходные форматы</strong>:
+   - Включает или ограничивает определенные выходные данные клиента: HLS (<code>m3u8</code>), MPEG-TS (<code>ts</code>), или RTMP.</p>
+<hr />
+<h2 id="25"><a id="25-batch-manager-mass-edit-engine"></a>2.5 Пакетный менеджер и механизм массового редактирования<a class="headerlink" href="#25" title="Permanent link">&para;</a></h2>
+<p>Коды группируются по автоматическому идентификатору пакета (например, <code>BATCH-2026-A4F1</code>). Это открывает широкие возможности для массовых рабочих процессов:
+- <strong>Пакетный экспорт</strong>: Загружайте учетные данные в виде чистых списков воспроизведения в формате TXT, CSV или M3U для прямой рассылки или печати скретч-карт.
+- <strong>Массовое редактирование / Массовое обновление</strong>:
+  - Увеличьте сроки годности всей партии.
+  - Переназначьте посылки или букеты за одну операцию.
+  - Измените связанные шаблоны категорий для всего пакета услуг реселлера.
+- <strong>Массовое удаление и возврат средств</strong>:
+  - Удаление неиспользованных кодов запаса (<code>status = 1</code>) автоматически возвращает средства реселлеру, устраняя финансовые штрафы за непроданные партии.</p>
+<hr />
+<h2 id="26-"><a id="26-security-isp-lock-device-binding"></a>2.6 Безопасность, блокировка интернет-провайдера и привязка устройства<a class="headerlink" href="#26-" title="Permanent link">&para;</a></h2>
+<p>Активные коды включают в себя корпоративные механизмы защиты от перезапуска и мошенничества:
+- <strong>Привязка MAC-адреса</strong>: Дополнительная автоматическая блокировка при первой активации для привязки кода к одному MAG, Enigma2 или Android STB.
+- <strong>Максимальное количество подключений</strong>: Принудительные ограничения одновременного потока (например, 1 устройство, 2 устройства или многокомнатная семья).
+- <strong>Разрешенный белый список IP-адресов и блокировка интернет-провайдера</strong>: Автоматически блокируется для интернет-провайдера клиента (ISP) при активации, чтобы предотвратить совместное использование учетной записи.</p>
+<hr />
+<h2 id="27-rest-api"><a id="27-client-activation-portal-rest-api-integration"></a>2.7 Портал активации клиента и интеграция с REST API<a class="headerlink" href="#27-rest-api" title="Permanent link">&para;</a></h2>
+<p>Конечные пользователи легко активируют свою подписку по двум каналам:</p>
+<h3 id="1-"><a id="1-web-activation-portal"></a>1. Портал веб-активации<a class="headerlink" href="#1-" title="Permanent link">&para;</a></h3>
+<p>Подписчики посещают портал (например, <code>http://panel-url/activate</code>):
+- Введите их <strong>Активный код</strong>.
+- Если включена привязка к MAC, введите MAC своего устройства.
+- Портал проверяет код, инициализирует <code>exp_date</code> и возвращает:
+  - Прямой URL-адрес для загрузки M3U Plus.
+  - Xtream Codes Учетные данные для входа в API (URL сервера, имя пользователя, пароль).
+  - Кнопка запуска WebTV-плеера.</p>
+<h3 id="2-rest-api"><a id="2-native-player-rest-api"></a>2. Собственный REST API плеера<a class="headerlink" href="#2-rest-api" title="Permanent link">&para;</a></h3>
+<p>Сторонние приложения для Android, iOS и Smart TV (TiviMate, XCIPTV, IPTV Smarters и т.д.) могут проходить проверку подлинности с помощью конечной точки активации:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="err">POST /api?action=active_code</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="err">Content-Type: application/json</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="err">{</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="err">    "code": "VIP-9482-1049",</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="err">    "mac": "00:1A:79:B4:C2:11"</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="err">}</span>
+</code></pre></div>
+<strong>Ответ</strong>:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"active"</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nt">"username"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ac_6f8eb703e"</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">"password"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ac_pwd_9a12b"</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">"exp_date"</span><span class="p">:</span><span class="w"> </span><span class="mi">1799283600</span><span class="p">,</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nt">"server_url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://stream.domain.com:8080"</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nt">"portal_url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://stream.domain.com:8080/c/"</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}</span>
+</code></pre></div></p>
+<hr />
+<h2 id="28"><a id="28-role-based-permissions-admin-vs-reseller"></a>2.8 Разрешения на основе ролей (администратор или другие пользователи) Торговый посредник)<a class="headerlink" href="#28" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Способность</th>
+<th style="text-align: center;">Суперадминистратор</th>
+<th style="text-align: center;">Реселлер/суб-реселлер</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Credit Consumption</strong></td>
+<td style="text-align: center;">Бесплатно (без ограничений)</td>
+<td style="text-align: center;">Списано с кредитного кошелька реселлера</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Target Reseller Assignment</strong></td>
+<td style="text-align: center;">Может генерироваться от имени любого торгового посредника</td>
+<td style="text-align: center;">Только для собственных аккаунтов и суб-реселлеров</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Stock Deletion Refund</strong></td>
+<td style="text-align: center;">Н/Д</td>
+<td style="text-align: center;">Полный возврат средств за неактивированные коды</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>System Template Access</strong></td>
+<td style="text-align: center;">Создайте и назначьте все шаблоны</td>
+<td style="text-align: center;">Назначение системных и общих шаблонов</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Security Override</strong></td>
+<td style="text-align: center;">Может обойти блокировку интернет-провайдера и устройства</td>
+<td style="text-align: center;">В соответствии с групповыми ограничениями безопасности</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h1 id="3-ii"><a id="3-part-ii-category-templates-system-virtual-layouts-real-time-sync"></a>3. Часть II: Система шаблонов категорий (Виртуальные макеты и синхронизация в реальном времени)<a class="headerlink" href="#3-ii" title="Permanent link">&para;</a></h1>
+<h2 id="31"><a id="31-the-concept-of-layout-virtualization"></a>3.1 Концепция виртуализации макета<a class="headerlink" href="#31" title="Permanent link">&para;</a></h2>
+<p>В традиционных IPTV-панелях сортировка и присвоение имен категориям имеют значение <strong>глобальный</strong>. Если администратор перемещает "Спорт" в начало списка или переименовывает категорию, это изменение затрагивает всех пользователей в целом.</p>
+<p><strong>Архитектура шаблонов категорий</strong> решает эту проблему с помощью <strong>Виртуальные макеты</strong>:
+- Основные категории в <code>streams_categories</code> остаются нетронутыми.
+- Настройки (порядок сортировки, пользовательские отображаемые имена, скрытые категории) определяются внутри упрощенного шаблона и сериализуются в столбце <code>custom_data</code> абонентской строки.
+- Когда устройство конечного пользователя запрашивает список каналов, (<code>/player_api.php?action=get_live_categories</code>), XC_VM <code>CategoryTemplateService</code> перехватывает ответ, применяет пользовательские преобразования шаблона подписчика за микросекунды и передает адаптированный список проигрывателю.</p>
+<pre class="mermaid"><code>flowchart LR
+    MasterDB[(streams_categories)] --&gt; CoreService[CategoryTemplateService]
+    LineConfig[(lines.custom_data)] --&gt; CoreService
+    CoreService --&gt; DynamicFilter{Filter &amp; Transform}
+    DynamicFilter --&gt;|1. Filter Hidden| Step1[Remove hide_ids]
+    DynamicFilter --&gt;|2. Apply Custom Names| Step2[Override original_name]
+    DynamicFilter --&gt;|3. Sort Order| Step3[Reorder array to custom sort]
+    Step3 --&gt; PlayerApp[Client Player Application]</code></pre>
+<hr />
+<h2 id="32"><a id="32-core-capabilities-editor-interface"></a>3.2 Основные возможности и интерфейс редактора<a class="headerlink" href="#32" title="Permanent link">&para;</a></h2>
+<p>Редактор шаблонов категорий (<code>category_template.php</code>) предоставляет интуитивно понятный интерфейс для настольных компьютеров:</p>
+<ol>
+<li><strong>Собственное изменение порядка перетаскивания</strong>:</li>
+<li>Независимо измените порядок категорий в <strong>Прямой эфир</strong>, <strong>Фильмы (VOD)</strong> и <strong>Телевизионный сериал</strong>.</li>
+<li>Мгновенная визуальная обратная связь благодаря ручкам для захвата и плавающим зонам сброса.</li>
+<li><strong>Пользовательское переименование категорий</strong>:</li>
+<li>Нажмите на ручку редактирования, чтобы назначить пользовательское отображаемое имя (например, измените <code>BEIN SPORTS</code> на <code>⭐ VIP | BEIN ULTRA</code>).</li>
+<li>Если оставить это поле пустым, шаблон плавно вернется к названию основной категории.</li>
+<li><strong>Переключатель видимости (Скрыть / Показать)</strong>:</li>
+<li>Отключите категории одним щелчком мыши. Скрытые категории полностью удаляются из плеера подписчика без изменения потоков bouquet.</li>
+<li><strong>Инструменты массового выбора</strong>:</li>
+<li>"Выбрать все видимые", "Скрыть все", "Инвертировать выделение" и "Восстановить глобальный порядок".</li>
+<li><strong>Поиск и фильтрация в режиме реального времени</strong>:</li>
+<li>Мгновенный поисковый фильтр в режиме реального времени позволяет выделить определенные категории из огромного количества каналов.</li>
+</ol>
+<hr />
+<h2 id="33"><a id="33-template-permissions-system-shared-and-private"></a>3.3 Права доступа к шаблону: Системные, общие и личные<a class="headerlink" href="#33" title="Permanent link">&para;</a></h2>
+<p>Шаблоны категорий поддерживают изоляцию и совместное использование корпоративного уровня:</p>
+<ul>
+<li><strong>Системный шаблон (<code>is_system = 1</code>)</strong>:</li>
+<li>Создается исключительно администраторами.</li>
+<li>Автоматически отображается для всех реселлеров и суб-реселлеров по всей сети.</li>
+<li>Доступен только для чтения реселлерами (реселлеры могут предварительно просмотреть его или <strong>Клон</strong> вставить в свой собственный шаблон).</li>
+<li><strong>Общий шаблон (<code>is_shared = 1</code>)</strong>:</li>
+<li>Создан главным торговым посредником.</li>
+<li>Доступен для всех нижестоящих субпродюсеров в рамках их дерева распространения.</li>
+<li><strong>Частный шаблон</strong>:</li>
+<li>Доступный только создателю. Полностью изолированный.</li>
+</ul>
+<hr />
+<h2 id="34-custom_data"><a id="34-the-custom_data-payload-structure"></a>3.4 Структура полезной нагрузки <code>custom_data</code><a class="headerlink" href="#34-custom_data" title="Permanent link">&para;</a></h2>
+<p>Вся конфигурация макета хранится в виде компактного объекта JSON внутри <code>lines.custom_data</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"template_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">"live_cat"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">"hide_ids"</span><span class="p">:</span><span class="w"> </span><span class="s2">"14,22,89"</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">"renamed"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">"4"</span><span class="p">:</span><span class="w"> </span><span class="s2">"⭐ VIP | BEIN SPORTS (4K / FHD)"</span><span class="p">,</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">"12"</span><span class="p">:</span><span class="w"> </span><span class="s2">"🎬 CINEMA &amp; VIP MOVIES"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nt">"order"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4,12,1,2,3,5,6,7,8"</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="nt">"vod_cat"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="nt">"hide_ids"</span><span class="p">:</span><span class="w"> </span><span class="s2">"104"</span><span class="p">,</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="nt">"renamed"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">      </span><span class="nt">"45"</span><span class="p">:</span><span class="w"> </span><span class="s2">"🔥 TOP TRENDING 2026"</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">    </span><span class="nt">"order"</span><span class="p">:</span><span class="w"> </span><span class="s2">"45,41,42,43,44"</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">  </span><span class="nt">"series_cat"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="nt">"hide_ids"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">    </span><span class="nt">"renamed"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">    </span><span class="nt">"order"</span><span class="p">:</span><span class="w"> </span><span class="s2">"70,71,72,73"</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="_2"><a id="architectural-highlights"></a>Архитектурные достопримечательности:<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>template_id</code></strong>: Связывает строку с ее родительским шаблоном для отслеживания в реальном времени и массового обновления.</li>
+<li><strong>Строки, разделенные запятыми</strong>: <code>order</code> и <code>hide_ids</code> используют компактные представления, разделенные запятыми, что сводит к минимуму затраты на хранение в базе данных и увеличивает пропускную способность при анализе JSON.</li>
+<li><strong>Неразрушающие переопределения</strong>: Если категория потока добавляется в основную базу данных, она автоматически появляется в конце списка, не нарушая существующие заказы клиентов.</li>
+</ul>
+<hr />
+<h2 id="35"><a id="35-real-time-propagation-live-cache-signals"></a>3.5 Распространение сигналов в реальном времени и оперативное кэширование<a class="headerlink" href="#35" title="Permanent link">&para;</a></h2>
+<p>Одной из отличительных особенностей платформы является <strong>Распространение макета с нулевой задержкой</strong>:</p>
+<ol>
+<li><strong>Спусковой крючок</strong>: Когда администратор или торговый посредник редактирует шаблон в <code>category_template.php</code> и нажимает <strong>сохранить изменения</strong>:</li>
+<li>Элементы основного шаблона в <code>category_template_items</code> обновлены.</li>
+<li><code>CategoryTemplateService::syncTemplateToLines($templateId)</code> выполняется.</li>
+<li><strong>Целевые обновления линейки</strong>:</li>
+<li>Служба запрашивает все абонентские линии, где <code>custom_data</code> содержит <code>"template_id": &lt;id&gt;</code>.</li>
+<li>Строки обновляются оптимизированными блоками по 500 записей.</li>
+<li><strong>Отправка сигнала (<code>LineService::updateLineSignal</code>)</strong>:</li>
+<li>Для каждой подключенной абонентской линии XC_VM передает сигнал аннулирования кэша через Redis / socket daemon.</li>
+<li>Потоковые прокси-узлы и средства балансировки нагрузки немедленно очищают свой локальный линейный кэш.</li>
+<li><strong>Обновление плеера</strong>:</li>
+<li>Подключенные приложения-плееры (TiviMate, Smarters и т.д.) получают обновленный порядок категорий при следующей загрузке канала или фоновой синхронизации, не требуя обновления или повторной активации линии.</li>
+<li><strong>Обратная связь с оператором</strong>:</li>
+<li>Редактор отобразит всплывающее окно с мгновенным подтверждением:
+     &gt; <em>"Шаблон успешно сохранен и синхронизирован с 42 активными подписчиками".</em></li>
+</ol>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    actor Admin as Admin / Reseller
+    participant UI as Template Editor UI
+    participant Backend as CategoryTemplateService
+    participant DB as MariaDB (lines)
+    participant Signal as LineService / Redis Signal
+    participant Player as Subscriber Player App
+
+    Admin-&gt;&gt;UI: Modify Category Order &amp; Click Save
+    UI-&gt;&gt;Backend: POST api?action=category_template_save
+    Backend-&gt;&gt;Backend: Build compiled custom_data JSON
+    Backend-&gt;&gt;DB: UPDATE lines SET custom_data WHERE template_id = X
+    Backend-&gt;&gt;Signal: Broadcast updateLineSignal(lineId)
+    Signal-&gt;&gt;Player: Invalidate Cache &amp; Deliver New Layout
+    Backend--&gt;&gt;UI: Return success { synced_lines: count }
+    UI--&gt;&gt;Admin: Show notification: "Synchronized with X subscribers"</code></pre>
+<hr />
+<h2 id="36"><a id="36-attached-subscribers-metric-real-time-tracking"></a>3.6 Показатели подключенных подписчиков и отслеживание в режиме реального времени<a class="headerlink" href="#36" title="Permanent link">&para;</a></h2>
+<p>Для обеспечения того, чтобы операторы всегда имели полную информацию о своем распределении:
+- <strong>Четырехкратный метрический дисплей</strong>:
+Как в списках шаблонов администратора, так и в списках шаблонов реселлеров (<code>category_templates.php</code>) карточки отображают четыре сбалансированных показателя ключевых показателей эффективности:
+  1. <strong>Живые категории</strong> (<code>live_count</code>)
+  2. <strong>Категории фильмов</strong> (<code>vod_count</code>)
+  3. <strong>Категории серий</strong> (<code>series_count</code>)
+  4. <strong>Абоненты</strong> (<code>subscriber_count</code>) — Выделено основным синим цветом с помощью <code>&lt;i class="ti tabler-users"&gt;&lt;/i&gt;</code>.
+- <strong>Счетчик заголовков редактора</strong>:
+Внутри <code>category_template.php</code>, на видном месте в заголовке, отображается точное количество активных строк, в которых в данный момент используется макет.
+- <strong>Проверка прямой ссылки</strong>:
+Администраторы могут мгновенно идентифицировать потерянные шаблоны (0 пользователей) по сравнению с критически важными шаблонами, обслуживающими сотни платных подписчиков.</p>
+<hr />
+<h1 id="4-iii"><a id="4-part-iii-synergistic-integration-active-codes-category-templates"></a>4. Часть III: Синергетическая интеграция: Активные коды + шаблоны категорий<a class="headerlink" href="#4-iii" title="Permanent link">&para;</a></h1>
+<p>Сочетание активных кодов и шаблонов категорий обеспечивает непревзойденный рабочий процесс:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>[ Step 1: Design ]
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Admin/Reseller designs a Category Template:
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>- VIP Sports at the top
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>- Custom Arabic/English branding
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>- Adult categories completely hidden
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>         │
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>         ▼
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>[ Step 2: Batch Generation ]
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>Reseller creates 50 Active Codes:
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>- Package: 12 Months VIP
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>- Bouquets: Premium Sports &amp; Entertainment
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>- Category Template: "VIP Arabic Sports Template" (Assigned)
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>         │
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>         ▼
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>[ Step 3: Stock Inventory ]
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>50 codes sit safely in reseller inventory.
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>Credits deducted, but zero expiration countdown.
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>         │
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>         ▼
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>[ Step 4: Client Activation ]
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>Client purchases a code and enters it in their TV app.
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>Countdown starts immediately (365 days).
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>Player receives the tailored "VIP Arabic Sports" category order automatically.
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>         │
+<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>         ▼
+<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>[ Step 5: Mid-Subscription Customization ]
+<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>Admin reorders categories in "VIP Arabic Sports Template".
+<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>The client's TV app refreshes the new layout live in the background!
+</code></pre></div>
+<hr />
+<h1 id="5-iv"><a id="5-part-iv-database-schemas-data-flow-diagrams"></a>5. Часть IV: Схемы баз данных и схемы потоков данных<a class="headerlink" href="#5-iv" title="Permanent link">&para;</a></h1>
+<h3 id="category_templates"><a id="category_templates-table"></a><code>category_templates</code> Таблица<a class="headerlink" href="#category_templates" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Колонка</th>
+<th style="text-align: left;">Тип</th>
+<th style="text-align: left;">Атрибуты</th>
+<th style="text-align: left;">Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>id</code></td>
+<td style="text-align: left;"><code>INT UNSIGNED</code></td>
+<td style="text-align: left;"><code>AUTO_INCREMENT, PRIMARY KEY</code></td>
+<td style="text-align: left;">Уникальный идентификатор шаблона</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>owner_id</code></td>
+<td style="text-align: left;"><code>INT</code></td>
+<td style="text-align: left;"><code>INDEX</code></td>
+<td style="text-align: left;">Идентификатор пользователя реселлера/ администратора, создавшего шаблон</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>name</code></td>
+<td style="text-align: left;"><code>VARCHAR(255)</code></td>
+<td style="text-align: left;"><code>NOT NULL</code></td>
+<td style="text-align: left;">Удобочитаемое имя шаблона</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_system</code></td>
+<td style="text-align: left;"><code>TINYINT(1)</code></td>
+<td style="text-align: left;"><code>DEFAULT 0, INDEX</code></td>
+<td style="text-align: left;"><code>1</code> = Общесистемный шаблон (только для администратора)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_shared</code></td>
+<td style="text-align: left;"><code>TINYINT(1)</code></td>
+<td style="text-align: left;"><code>DEFAULT 0</code></td>
+<td style="text-align: left;"><code>1</code> = Используется совместно с нижестоящими суб-реселлерами</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>live_count</code></td>
+<td style="text-align: left;"><code>INT UNSIGNED</code></td>
+<td style="text-align: left;"><code>DEFAULT 0</code></td>
+<td style="text-align: left;">Кэшированное количество актуальных категорий</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>vod_count</code></td>
+<td style="text-align: left;"><code>INT UNSIGNED</code></td>
+<td style="text-align: left;"><code>DEFAULT 0</code></td>
+<td style="text-align: left;">Кэшированное количество категорий фильмов</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>series_count</code></td>
+<td style="text-align: left;"><code>INT UNSIGNED</code></td>
+<td style="text-align: left;"><code>DEFAULT 0</code></td>
+<td style="text-align: left;">Кэшированное количество категорий сериалов</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>created_at</code></td>
+<td style="text-align: left;"><code>DATETIME</code></td>
+<td style="text-align: left;"><code>NOT NULL</code></td>
+<td style="text-align: left;">Временная метка создания</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>updated_at</code></td>
+<td style="text-align: left;"><code>DATETIME</code></td>
+<td style="text-align: left;"><code>NOT NULL</code></td>
+<td style="text-align: left;">Отметка времени последнего обновления</td>
+</tr>
+</tbody>
+</table>
+<h3 id="category_template_items"><a id="category_template_items-table"></a><code>category_template_items</code> Таблица<a class="headerlink" href="#category_template_items" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Колонка</th>
+<th style="text-align: left;">Тип</th>
+<th style="text-align: left;">Атрибуты</th>
+<th style="text-align: left;">Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>id</code></td>
+<td style="text-align: left;"><code>INT UNSIGNED</code></td>
+<td style="text-align: left;"><code>AUTO_INCREMENT, PRIMARY KEY</code></td>
+<td style="text-align: left;">Идентификатор записи</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>template_id</code></td>
+<td style="text-align: left;"><code>INT UNSIGNED</code></td>
+<td style="text-align: left;"><code>INDEX, FK -&gt; category_templates</code></td>
+<td style="text-align: left;">Идентификатор родительского шаблона</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>category_id</code></td>
+<td style="text-align: left;"><code>INT</code></td>
+<td style="text-align: left;"><code>INDEX</code></td>
+<td style="text-align: left;">Внешний ключ для <code>streams_categories.id</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>category_type</code></td>
+<td style="text-align: left;"><code>ENUM(...)</code></td>
+<td style="text-align: left;"><code>'live','movie','series'</code></td>
+<td style="text-align: left;">Раздел "Тип носителя"</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>sort_order</code></td>
+<td style="text-align: left;"><code>INT</code></td>
+<td style="text-align: left;"><code>DEFAULT 0</code></td>
+<td style="text-align: left;">Пользовательский порядок сортировки отображения</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_visible</code></td>
+<td style="text-align: left;"><code>TINYINT(1)</code></td>
+<td style="text-align: left;"><code>DEFAULT 1</code></td>
+<td style="text-align: left;"><code>1</code> = Видимый, <code>0</code> = Скрытый от игрока</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>custom_name</code></td>
+<td style="text-align: left;"><code>VARCHAR(255)</code></td>
+<td style="text-align: left;"><code>NULL</code></td>
+<td style="text-align: left;">Пользовательское отображаемое переопределяющее имя (или null)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="lines"><a id="key-columns-in-lines-table"></a>Ключевые столбцы в таблице <code>lines</code><a class="headerlink" href="#lines" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>is_activecode</code> (<code>TINYINT(1) DEFAULT 0</code>): Выделяет активные коды из обычных строк.</li>
+<li><code>custom_data</code> (<code>MEDIUMTEXT</code>): Сохраняет скомпилированный объект JSON с отображениями <code>"template_id": X</code> и макета.</li>
+</ul>
+<hr />
+<h1 id="6-v"><a id="6-part-v-administrator-reseller-operational-manual"></a>6. Часть V: Руководство по эксплуатации для администратора и торгового посредника<a class="headerlink" href="#6-v" title="Permanent link">&para;</a></h1>
+<h3 id="_3"><a id="creating-a-branded-template"></a>Создание фирменного шаблона<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Перейдите к <strong>Настройка сервиса → Шаблоны категорий</strong> (<code>category_templates</code>).</li>
+<li>Нажмите кнопку <strong>Добавить шаблон</strong>.</li>
+<li>Назовите свой шаблон (например, <code>VIP European Sports Layout</code>).</li>
+<li>Установите флажок <strong>Делитесь информацией с субпродюсерами</strong>, если вы хотите, чтобы ваши дистрибьюторы использовали его.</li>
+<li>На вкладке <strong>Прямой эфир</strong>:</li>
+<li>Перетащите ключевые спортивные категории на позиции с 1 по 5.</li>
+<li>Нажмите на значок карандаша, чтобы переименовать категории с помощью пользовательских эмодзи или чистого фирменного стиля.</li>
+<li>Выключите переключатель для любых категорий, которые вы хотите скрыть.</li>
+<li>Нажмите <strong>сохранить изменения</strong>. Обратите внимание на оперативное уведомление, подтверждающее успешное сохранение.</li>
+</ol>
+<h3 id="_4"><a id="generating-active-codes-with-the-template"></a>Генерация активных кодов с помощью шаблона<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Перейдите к <strong>Строки → Активные коды</strong> (<code>active_codes</code>).</li>
+<li>Нажмите кнопку <strong>Генерировать коды</strong>.</li>
+<li>Выберите количество кодов (например, <code>10</code>), префикс (<code>PRO-</code>) и желаемую упаковку.</li>
+<li>В раскрывающемся списке <strong>Шаблон категории</strong> выберите только что созданный <code>VIP European Sports Layout</code>.</li>
+<li>Нажмите кнопку <strong>Генерировать</strong>.</li>
+<li>Экспортируйте пакет в формате TXT/CSV или скопируйте отдельные коды для доставки заказчику.</li>
+</ol>
+<h3 id="_5"><a id="updating-layouts-on-active-lines"></a>Обновление разметки на активных линиях<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Вернитесь к <strong>Шаблоны категорий</strong> и нажмите <strong>Редактировать</strong> на вашем шаблоне.</li>
+<li>Измените порядок категорий, переименуйте раздел или скройте новые устаревшие каналы.</li>
+<li>Нажмите кнопку <strong>сохранить изменения</strong>.</li>
+<li>Система обновляет все подключенные клиентские линии в режиме реального времени и отображает:<blockquote>
+<p><em>"Шаблон успешно сохранен и синхронизирован с X активными подписчиками".</em></p>
+</blockquote>
+</li>
+<li>Заявки клиентов будут отражать новый заказ без какого-либо вмешательства.</li>
+</ol>
+<hr />
+<p><em>Редакция документа: 2.1 — XC_VM Унифицированные технические стандарты платформы</em></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  К началу
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.tracking", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link", "toc.follow"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": {"alias": true, "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
