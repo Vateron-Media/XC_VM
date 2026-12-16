@@ -202,14 +202,17 @@ Logger::init(bool $showErrors, string $logFile): void
 
 ### <a id="where-loggerinit-is-called"></a>Где вызывается функция Logger::init()
 
-Регистратор инициализируется в двух местах, в зависимости от пути запроса:
+Инициализация регистратора зависит от пути загрузки:
 
 |Путь входа|Файл|Как|
 | --- | --- | --- |
-|Bootstrap (все контексты)| `src/bootstrap.php` |`XC_Bootstrap::loadConstants()` вызовы `Logger::init(PHP_ERRORS, LOGS_TMP_PATH . 'error_log.log')`|
-|Конечные точки потоковой передачи| `src/Core/Http/RequestGuard.php` |Загружает настройки из файлового кэша, определяет `PHP_ERRORS`, затем вызывает `Logger::init(PHP_ERRORS, LOGS_TMP_PATH . 'error_log.log')`|
+|Главный загрузочный трубопровод| `src/Core/Bootstrap/Stage/ConstantsStage.php` |Инициализирует регистратор из загрузочных констант|
+|Веб-API| `src/Core/Bootstrap/Stage/WebApiLoggerStage.php` |Также считывает `debug_show_errors` из кэша настроек|
+|Конечные точки потоковой передачи| `src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php` |Загружает настройки из файлового кэша, определяет `PHP_ERRORS`, затем инициализирует регистратор|
 
-В обоих случаях параметр `PHP_ERRORS` соответствует параметру `debug_show_errors` (по умолчанию используется значение `false`, когда настройки недоступны).
+На этапе основных констант используется `DEV_MODE`; веб-API и пути потоковой передачи могут
+также используйте `debug_show_errors`. [Этапы загрузки](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Bootstrap/Stage/ConstantsStage.php),
+[регистратор веб-API](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Bootstrap/Stage/WebApiLoggerStage.php).
 
 ### <a id="error-level-mapping"></a>Отображение уровня ошибок
 
@@ -358,7 +361,8 @@ Each log entry is written as a single line: `base64_encode(json_encode($data))` 
 3. вызывается `Logger::init(PHP_ERRORS, LOGS_TMP_PATH . 'error_log.log')`, регистрирующий три глобальных обработчика
 4. С этого момента фиксируются все ошибки PHP, неперехваченные исключения и фатальные сбои
 
-Для конечных точек потоковой передачи, которые обходят полную загрузку, `RequestGuard.php` выполняет шаги 2-3 независимо: загружает настройки из файлового кэша, определяет `PHP_ERRORS` и вызывает `Logger::init()`.
+For streaming endpoints, `StreamingRequestBootstrap` loads settings, determines
+`PHP_ERRORS`, и вызывает `Logger::init()`.
 
 ---
 
@@ -391,6 +395,6 @@ generateError('MY_NEW_ERROR');
 | `src/Core/Logging/FileLogger.php` |Ведение журнала файлов на уровне приложения (PDO, EPG и т.д.)|
 | `src/Core/Logging/DatabaseLogger.php` |Ведение журнала событий потокового запроса клиента|
 | `src/Core/Logging/UpdateLogger.php` |Ведение журнала операций обновления системы|
-| `src/Core/Http/RequestGuard.php` |Путь потоковой передачи: защита от наводнений, проверка хоста, запуск регистратора|
+| `src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php` |Путь потоковой передачи: защита от наводнений, проверка хоста, запуск регистратора|
 | `src/Core/Diagnostics/DiagnosticsService.php` |Считывает таблицу `panel_logs` для отображения администратором и отправки по API|
 | `src/bootstrap.php` |Включает уровень ошибок и регистратор во всех контекстах начальной загрузки|

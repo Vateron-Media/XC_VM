@@ -1,8 +1,26 @@
 # <a id="xc_vm-iptv-panel"></a>Панель IPTV XC_VM
 
+Документация проверена на соответствие исходному коду XC_VM
+[`98cd2d7a36b64255b1cd72d5533e881750cfa48e`](https://github.com/Vateron-Media/XC_VM/commit/98cd2d7a36b64255b1cd72d5533e881750cfa48e).
+Этот коммит объявляет версию **2.7.4**, но составляет 96 коммитов после `2.7.4`
+тег выпуска. Опубликованный сайт `latest` соответствует тегам выпуска; проверьте запущенный
+построение панели перед применением поведения задокументировано на основе этого нового снимка исходного кода.
+
+- [Руководства пользователя](administration/first-start.md) — установка, первый вход в систему, ежедневное администрирование, резервное копирование, миграция и устранение неполадок.
+- [Документы для разработчиков](development/architecture.md) — структура проекта, потоки запросов и потоков сообщений, API, задания, расширения и тесты.
+
 ![Vateron Media Logo](https://avatars.githubusercontent.com/u/149707645?s=400&v=4)
 
 Современная IPTV-панель с открытым исходным кодом, вдохновленная кодами Xtream. Легкая, быстрая и ориентированная на сообщество.
+
+## <a id="panel-preview"></a>Предварительный просмотр панели
+
+![XC_VM dashboard with illustrative statistics](../_media/preview-dashboard.png)
+
+[README хранилища](https://github.com/Vateron-Media/XC_VM#panel-preview)
+отображает потоки, EPG, настройки кластера и экраны управления серверами. Все снимки
+используйте иллюстративные данные или скрывайте детали работы. Доступные элементы управления зависят от
+роль учетной записи и включенные функции.
 
 ---
 
@@ -42,12 +60,12 @@ XC_VM поможет вам развернуть полноценную инфр
 - **Nginx** — обратный прокси-сервер и веб-сервер
 - **PHP 8.3** — основная серверная часть
 - **MariaDB (МариаДБ)** — база данных
-- **База данных ключей** — механизм кэширования/сеанса
+- **Redis** — механизм кэширования/обработки сеансов из хранилища безопасности операционной системы.
 - **FFmpeg 8.0** — перекодирование
 - **yt-dlp** — получение мультимедийных данных
 - **Дено** — среда выполнения JavaScript для yt-dlp (YouTube)
 
-XC_VM официально поддерживает Ubuntu 22.04 и протестирован 24.04.
+Смотрите текущую таблицу установки Ubuntu и Debian в разделе [поддерживаемые операционные системы](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/README.md#-supported-operating-systems).
 
 ---
 
@@ -60,24 +78,14 @@ XC_VM - это полностью управляемый сообществом 
 - 🔧 Запросы на извлечение: приветствуются
 
 Если вы хотите внести свой вклад, ознакомьтесь с:
-[Руководство по внесению вклада](https://github.com/Vateron-Media/XC_VM/blob/master/CONTRIBUTING.md)
+[Руководство по внесению вклада](https://github.com/Vateron-Media/XC_VM/blob/main/CONTRIBUTING.md)
 
 ---
 
 ## <a id="installation"></a>Установка
 
-Установка на Ubuntu 22.04+:
-
-```bash
-sudo apt update && sudo apt full-upgrade -y
-sudo apt install -y python3-pip unzip
-
-latest_version=$(curl -s https://api.github.com/repos/Vateron-Media/XC_VM/releases/latest | grep '"tag_name":' | cut -d '"' -f 4)
-wget "https://github.com/Vateron-Media/XC_VM/releases/download/${latest_version}/XC_VM.zip"
-
-unzip XC_VM.zip
-sudo python3 install
-```
+Следуйте инструкциям [Установка и первый вход в систему](administration/first-start.md) для получения
+поддерживаемые системы, команды, учетные данные и первоначальная настройка браузера.
 
 ---
 

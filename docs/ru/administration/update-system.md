@@ -17,6 +17,28 @@
 
 ## <a id="2-cron-trigger"></a>2. Триггер CRON
 
+На этой диаграмме показано, как запрос на обновление панели поступает к привилегированному установщику обновлений:
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant UI as Manage Servers
+    participant DB as signals table
+    participant Cron as cron:root_signals
+    participant Cmd as UpdateCommand
+    participant Py as /home/xc_vm/update
+    Admin->>UI: Update Server
+    UI->>DB: Queue update signal
+    Cron->>DB: Poll pending signals
+    DB-->>Cron: update signal
+    Cron->>Cmd: Run update update as root
+    Cmd->>Py: Launch verified archive and checksum
+    Py->>Cmd: Run post-update
+```
+
+[Обработчик сигнала](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Cli/CronJobs/RootSignalsCronJob.php#L1444-L1454),
+[команда обновления](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Cli/Commands/UpdateCommand.php#L88-L125).
+
 Каждые **минута** выполняется следующее задание CRON:
 
 ```bash

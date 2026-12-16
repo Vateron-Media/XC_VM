@@ -19,6 +19,33 @@ cluster API заменяет его одним подписанным зашиф
 узел, чтобы запросить их). Каждый вызов равен `POST /cluster/v1/<op>` на HTTP-широковещательном порту MAIN,
 или на `cluster_api_port`, если он установлен.
 
+На этой диаграмме показано, как узел получает команды настройки и постановки в очередь без необходимости
+входящее соединение с основного:
+
+```mermaid
+sequenceDiagram
+    participant Agent as Node agent
+    participant API as MAIN /cluster/v1
+    participant Replica as Node replica
+    participant Apply as cluster:apply
+    Agent->>API: POST heartbeat
+    API-->>Agent: Signed response with policy version
+    opt Policy version changed
+        Agent->>API: POST hello
+        API-->>Agent: Current connection policy
+    end
+    Agent->>API: POST config for changed sections
+    API-->>Agent: Signed replica sections
+    Agent->>Replica: Store received sections
+    Apply->>Replica: Read sections
+    Apply->>Apply: Build local caches
+    Agent->>API: POST commands
+    API-->>Agent: Queued node commands
+    Agent->>API: POST ack with result
+```
+
+[Точка входа HTTP](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/cluster/index.php#L68-L116), [сердцебиение и команды](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Domain/Cluster/ClusterApi.php#L729-L838), [ответ конфигурации](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Domain/Cluster/ClusterApi.php#L1127-L1199), [применение реплики](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Cluster/ReplicaApply.php#L379-L416).
+
 |Направление|Переносится как|Примеры|
 | --- | --- | --- |
 |Узел → ГЛАВНЫЙ, требуется ответ|операция на контрольной полосе|`hello`, `heartbeat`, `token_refresh`, `conn_admit`, `rtmp_auth`, `commands`, `ack`|

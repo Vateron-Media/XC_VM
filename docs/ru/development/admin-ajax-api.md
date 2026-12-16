@@ -6,7 +6,7 @@ The admin panel's non-page JSON endpoints are reached as `./api?action=<name>`
 маршрут в `src/Public/routes/admin.php` и отправляется
 `Router::dispatchApi()`.
 
-> Эти конечные точки заменили устаревшую `src/Public/Views/admin/api.php` — единую
+> Эти конечные точки заменили прежний AJAX—файл панели `src/Public/Views/admin/api.php` - единый
 > ~4985-линейная плоская цепочка из `if (action == 'x') { … exit(); }` блоков. Это было
 > извлекается действие за действием в приведенные ниже контроллеры и удаляется; остается только
 > неизвестное или удаленное действие по-прежнему имеет ограниченный запасной вариант `AjaxController`.

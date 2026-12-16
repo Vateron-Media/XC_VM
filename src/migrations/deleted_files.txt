@@ -2,6 +2,18 @@
 # Auto-generated from: git diff 2.7.4..HEAD
 # One file per line. Lines starting with # are comments.
 #
+Domain/Vod/EpisodeService.php
+Domain/Vod/MovieService.php
+Domain/Vod/SeriesService.php
+Domain/Vod/TMDbService.php
+Domain/Vod/TmdbCron.php
+Domain/Vod/TmdbPopularCron.php
+Domain/Vod/VodDownload.php
+Domain/Vod/VodDownloadQuota.php
+Domain/Vod/VodHttp.php
+Domain/Vod/VodItemImportHalt.php
+Domain/Vod/VodItemImporter.php
+Domain/Vod/VodM3uImport.php
 Public/Controllers/Player/BasePlayerController.php
 Public/Controllers/Player/EpisodesController.php
 Public/Controllers/Player/HomeController.php

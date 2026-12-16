@@ -325,7 +325,7 @@ class MyModuleModule extends BaseModule {
 | `registerTables(TableRegistry $registry)` |`TableProviderInterface` * (необязательно)*|Серверные сборщики данных для идентификаторов таблиц модуля|
 | `registerPermissions(PermissionRegistry $registry)` |`PermissionProviderInterface` * (необязательно)*|Дополнительные ключи доступа реселлера к редактору групп|
 | `registerQuickTools(QuickToolsRegistry $registry)` |`QuickToolsProviderInterface` * (необязательно)*|Однократные действия с быстрыми инструментами (кнопка + обработчик)|
-| `getCronEntries(): array` |`CronProviderInterface` * (необязательно)*|Строки Crontab, собранные по запуску/статусу|
+| `getCronEntries(): array` |`CronProviderInterface` * (необязательно)*|Проверенные задания, установленные в crontab пользователя `xc_vm`|
 | `install(): void` | `ModuleInterface` |Запускается при установке модуля (миграции, начальный запуск) и снова, когда установленная копия заменяется обновлением из хранилища или загруженным архивом|
 | `uninstall(): void` | `ModuleInterface` |Запуск при удалении модуля (очистка)|
 
@@ -449,6 +449,7 @@ class MyController {
 - [ ] Внедрить `registerNavbar()` для элементов панели администратора (или оставить пустым)
 - [ ] (Если кроны) Создайте `MyCron.php` + `MyCronJob.php`, зарегистрируйтесь в `registerCommands()`
 - [ ] (Если crons) Переопределяет `getCronEntries()` в классе модуля (основной файл не изменяется)
+- [ ] (Если crons) Используйте пять числовых полей cron и только зарегистрированное имя команды плюс буквенные аргументы; синтаксис оболочки отклоняется
 - [ ] (Схема If) Отправляет значения `database.sql` (мастер), `database_drop.sql` (демонтаж) и `migrations/<semver>.sql` дельт
 - [ ] (Если выполняется миграция с использованием PHP-логики) Реализовано `MigratableInterface::getMigrations()`; вызываемые объекты и `install()` должны запускаться из CLI и не должны полагаться на собственный модуль `boot()` (см. [Миграция версий](module-extension-points.md#versioned-migrations-migratableinterface))
 - [ ] (Если страницы) Создайте контроллер, используя `renderUnifiedLayoutHeader/Footer`

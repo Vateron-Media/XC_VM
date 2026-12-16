@@ -5,6 +5,28 @@
 
 Смотрите [Выбор реселлера bouquet и заказ клиента](reseller-bouquets.md) для получения информации о пакетах по умолчанию, ограничениях для каждого реселлера и заказе для каждого клиента.
 
+## <a id="daily-workflow-in-the-reseller-panel"></a>Ежедневный рабочий процесс в панели реселлера
+
+**Роль:** Реселлер с разрешением `create_line` и достаточным количеством кредитов для выбранного
+пакет. Администратор устанавливает пакеты, кредитный баланс и групповые разрешения;
+реселлер не видит настройки администратора или формы с исходным кодом EPG.
+
+1. Откройте **Пользовательские строки → Добавить строку**. Выберите **Пакет** и просмотрите отображаемый
+стоимость и срок действия. Введите имя пользователя и пароль или оставьте эти поля пустыми
+генерировать их там, где позволяют ваши разрешения.
+2. Просмотрите букеты, предлагаемые в пакете, затем нажмите **Покупка**. A
+успешная покупка создает линию и вычитает ее цену из текущей
+баланс. Если остаток больше не покрывает цену, то ничего не создается.
+3. Используйте **Пользовательские строки → Управление строками**, чтобы найти строку. Откройте ее еще раз для просмотра
+истечение срока его действия и уточните, прежде чем сообщать информацию о доступе к нему.
+4. **Сгенерировать пробную версию** отображается только с `can_generate_trials`; **Активные коды**
+отображается только при выключенном значении `hide_active_codes`. Для проверки воспроизведения используйте
+**Живые соединения** и **Телепрограмма**, если эти записи видны вашему пользователю.
+счет.
+
+[Меню реселлера и шлюзы](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Core/Module/CoreResellerNavbarProvider.php#L55-L105),
+[форма строки](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Views/reseller/line.php#L140-L232).
+
 ---
 
 ## <a id="overview"></a>Обзор
@@ -312,7 +334,7 @@ AuthRepository::getGroupPermissions()  // builds all_reports recursively
 
 ### <a id="session"></a>Сессия
 
-Файл: `src/Infrastructure/Bootstrap/reseller_session.php`
+Файл: `src/Infrastructure/Bootstrap/ResellerScopeBootstrap.php` (`bootSession()`)
 
 - 60-минутный тайм-аут с отслеживанием последней активности.
 - Обнаружение изменения IP-адреса (если включена настройка `ip_logout`).
@@ -322,7 +344,7 @@ AuthRepository::getGroupPermissions()  // builds all_reports recursively
 
 ### <a id="functions-bootstrap"></a>Функции начальной загрузки
 
-Файл: `src/Infrastructure/Bootstrap/reseller_functions.php`
+Файл: `src/Infrastructure/Bootstrap/ResellerScopeBootstrap.php` (`bootFunctions()`)
 
 - Загружает базу данных и утилиты.
 - Инициализирует `$rUserInfo` и `$rPermissions`.
@@ -370,10 +392,9 @@ GET  /tickets                 → ResellerTicketsController
 | `src/Public/Controllers/Reseller/*.php` |веб-контроллеры|
 | `src/Public/routes/reseller.php` |Маршрутизация URL-адресов|
 | `src/Public/Views/reseller/*.php` |просмотр шаблонов|
-| `src/Infrastructure/ResellerApiDispatcher.php` |Маршрутизация действий AJAX|
-| `src/Infrastructure/ResellerTableRenderer.php` |Рендеринг таблиц данных|
-| `src/Infrastructure/Bootstrap/reseller_session.php` |управление сеансами|
-| `src/Infrastructure/Bootstrap/reseller_functions.php` |инициализация|
+| `src/Public/routes/reseller.php` |Маршрутизация действий AJAX|
+| `src/Public/Controllers/Reseller/ResellerTableController.php` |Конечная точка данных|
+| `src/Infrastructure/Bootstrap/ResellerScopeBootstrap.php` |инициализация контекста сеанса и просмотра|
 | `src/Core/Auth/Authorization.php` |проверки на право собственности|
 | `src/Core/Auth/PageAuthorization.php` |стробирование на уровне страницы|
 

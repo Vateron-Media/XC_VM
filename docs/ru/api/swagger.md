@@ -1,6 +1,13 @@
 # <a id="interactive-api-reference-swagger"></a>Интерактивный справочник по API (Swagger)
 
-Интерактивный, всегда синхронизированный Swagger Пользовательский интерфейс для каждого XC_VM API, созданный на основе спецификаций OpenAPI 3.1, взятых из исходного кода: каждая операция ссылается на файл и строку, из которых она была считана (`src/...:line`). Используйте **Вкладки API** в верхней части страницы для переключения между API-интерфейсами или откройте один из них напрямую по ссылкам ниже.
+Интерактивный пользовательский интерфейс Swagger для XC_VM API. На данный момент доступно 11 OpenAPI файлов версии 3.1
+укажите **XC_VM 2.7.3** в качестве базовой линии их контракта. Перечень их маршрутов был
+проверено по [проверенному исходному снимку версии 2.7.4](../development/documentation-audit.md),
+но схемы ответов и примеры не были полностью сертифицированы для этого моментального снимка. Каждый
+операция ссылается на исходный файл и строку, использованную при его записи
+(`src/...:line`). Проверьте версию API и маршрут на панели запуска, прежде чем
+используя **Попробуйте это сделать**, особенно для операций записи. Используйте **Вкладки API** в начале
+в верхней части страницы можно переключаться между API-интерфейсами или открывать один из них напрямую по ссылкам ниже.
 
 |интерфейс прикладного программирования|Описание|Автор|Открыть|
 | --- | --- | --- | --- |
@@ -12,9 +19,31 @@
 | **Activation** |`active_code.php` активация и управление кодом, а также страница самоактивации `/portal` (15 операций)|Код активации или администратор / реселлер `api_key`|[Открыть ↗](../../_media/swagger-ui.html?spec=activation)|
 | **Admin API** |Администрирование — строки, устройства, пользователи, группы, пакеты, потоки, VOD, серии, серверы, настройки, журналы (187 действий)|`api_key` + Код доступа к API администратора|[Открыть ↗](../../_media/swagger-ui.html?spec=admin)|
 | **Reseller API** |Линии, устройства, субсчета, коды активации и кредиты реселлера (49 действий)|`api_key` + Код доступа к API реселлера|[Открыть ↗](../../_media/swagger-ui.html?spec=reseller)|
-| **System API** |Действия узла `/api.php` (теперь выполняются по шине кластера; HTTP отвечает на 404) и конечных точек потока `/admin/*` (37 операций)|Подписано `node.rpc`; повторный билет или `live_streaming_pass`|[Открыть ↗](../../_media/swagger-ui.html?spec=system)|
+| **System API** |Действия узла `/api.php` (теперь выполняются по шине кластера; HTTP отвечает на 404) и конечных точек потока `/admin/*` (39 операций)|Подписано `node.rpc`; повторный билет или `live_streaming_pass`|[Открыть ↗](../../_media/swagger-ui.html?spec=system)|
 | **Cluster API** |Только от главного узла к ГЛАВНОЙ плоскости управления `/cluster/v1/<op>` (22 операции)|Подписанные заголовки `X-XCVM-*`|[Открыть ↗](../../_media/swagger-ui.html?spec=cluster)|
 | **Monitoring** |`/metrics` (Операции "Прометей"), `/healthz`, `/progress` (3)|`metrics_token` предъявитель для `/metrics`|[Открыть ↗](../../_media/swagger-ui.html?spec=monitoring)|
+
+---
+
+## <a id="source-comparison-at-the-audited-commit"></a>Сравнение источников при аудируемой фиксации
+
+Список маршрутов и действий был сопоставлен с фиксацией XC_VM
+[`98cd2d7a36b64255b1cd72d5533e881750cfa48e`](https://github.com/Vateron-Media/XC_VM/commit/98cd2d7a36b64255b1cd72d5533e881750cfa48e).
+All 11 YAML files parse, their local `$ref` values resolve, and cited PHP files
+существовать. Это сравнение с исходным кодом; операция записи в живую панель не выполнялась.
+
+|Поверхность|Проверка маршрута|Источник|
+| --- | --- | --- |
+|ОТДЫХ администратора|187 задокументированных действий равны 187 случаям отправки и ключам разрешения.|[AdminApiController](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Api/AdminApiController.php#L32)|
+|Реселлер ОТДЫХАЕТ|49 задокументированных действий равны 49 случаям отправки.|[ResellerRestApiController](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Api/ResellerRestApiController.php)|
+|Скопление|Все 22 операции и их методы GET/POST соответствуют таблице отправки. Public `health` и `challenge` являются исключениями из обработки аутентифицированных запросов.|[ClusterApi](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Domain/Cluster/ClusterApi.php#L80-L108)|
+|Игрок и Enigma2|Названия 11 действий игрока соответствуют его диспетчеру. Восемь категорий и список действий Enigma2 соответствуют его диспетчеру; `auth` и `gen_mac` обрабатываются XPlugin отдельно.|[PlayerApiController](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Api/PlayerApiController.php#L301-L325), [Enigma2ApiController](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Api/Enigma2ApiController.php#L165-L190), [XPluginApiController](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Api/XPluginApiController.php#L48-L68)|
+|Системный узел RPC|Теперь представлены все 25 действий диспетчера, включая `vod_download` и `ssl_log`. Это внутренние команды; прямой HTTP `/api.php` в этой сборке отвечает на 404.|[Внутренний электронный контроллер](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Api/InternalApiController.php#L43-L355), [передний контроллер](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/index.php#L176-L192)|
+|Активация, журнал, плейлист, потоковая передача и мониторинг|Канонические пути были прослежены до их интерфейсных контроллеров или местоположений nginx; примеры полезной нагрузки и ответов все еще нуждаются в сравнении на уровне контракта.|[общественный пункт въезда](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/index.php#L176-L205), [nginx маршруты](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/bin/nginx/conf/nginx.conf#L250-L500)|
+
+Общее описание безопасности теперь отражает пару ключей узла, вращающийся токен,
+запрашивайте MAC и зашифрованный текст. Предыдущая формулировка неправильно подразумевала один
+общий секрет кластера. [Кластерная аутентификация](../development/cluster-api.md#authentication)
 
 ---
 
@@ -42,6 +71,7 @@
 - For `edit_line`: `exp_date` empty, or `no_expire` on, removes the expiry (a `no_expire` of `0` or empty is off); `isp_clear` clears the stored ISP. `exp_date` takes a date string, not the timestamp `get_line` answers. `bouquets_selected` is a JSON array, outputs are `access_output[]`. `is_stalker`, `is_restreamer`, `is_trial`, `is_isplock` and `bypass_ua` are off at `0` or empty. `enabled` and `admin_enabled` are kept: send `enabled=1` / `admin_enabled=1` to switch a disabled or banned line back on (an edit used to do that whatever it sent).
 - `edit_user`: `credits` устанавливает баланс на это значение; не указывайте его, чтобы сохранить баланс. Значение, равное балансу на момент `get_user` (шесть значащих цифр), также сохраняет баланс.
 - `create_group` и `edit_group`: `group_id` в тексте игнорируются. Новая группа получает следующий идентификатор, а при редактировании группа изменяется на `id`.
+- `edit_package` сохраняет `preserve_bouquets_on_renewal`, если в запросе оно отсутствует; отправьте `0` или `1`, чтобы изменить его. [Оболочка](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Api/AdminAPIWrapper.php#L1115-L1120)
 - `create_transcode_profile` и `edit_transcode_profile` отвечают на `STATUS_INVALID_INPUT`, когда `video_codec_cpu`, `video_codec_gpu`, `audio_codec` или поле `preset_*` не является отдельным именем, или поле `video_profile_*` не является именем с необязательным ` -level N`.
 - `install_server` устанавливает балансировщик нагрузки и `install_proxy` прокси-сервер. Для обоих нужны `ssh_port`, `root_username` и `root_password`, и ответьте на `STATUS_INVALID_INPUT` без одного из них.
 - строки `activity_logs` (`player`) и `live_connections` (`user_agent`) содержат название устройства в том виде, в каком оно сохранено, с кодировкой объектов HTML (`&amp;`, `&quot;`). В таблицах панели отображается расшифрованное название.

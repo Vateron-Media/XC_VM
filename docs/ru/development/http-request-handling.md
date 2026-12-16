@@ -10,7 +10,7 @@
 
 |Компонент|Файл|Роль|
 | --- | --- | --- |
-| `RequestGuard` | `src/Core/Http/RequestGuard.php` |Безопасность перед маршрутизацией: защита от наводнений, проверка хоста, запуск регистратора|
+|`FloodProtectionStage` и `HostVerificationStage`| `src/Core/Bootstrap/Stage/` |Общий HTTP-поток и проверка хоста в конвейере загрузки|
 | `InputValidator` | `src/Core/Validation/InputValidator.php` |Очистка входных данных (очистка глобальных объектов, повторный анализ)|
 | `RequestManager` | `src/Core/Http/RequestManager.php` |Статический фасад, хранящий объединенные данные запроса GET+POST|
 | `Request` | `src/Core/Http/Request.php` |Объектно-ориентированная оболочка запроса (существует, но не используется в основном производственном потоке)|
@@ -24,6 +24,29 @@
 ## <a id="request-flow-adminpanel-pages"></a>Поток запросов: Страницы администратора/панели управления
 
 Точка входа: `src/Public/index.php`
+
+Эта диаграмма показывает, какой компонент обрабатывает запрос страницы администратора:
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant N as nginx
+    participant P as Public/index.php
+    participant B as XC_Bootstrap
+    participant R as Router
+    participant C as Controller
+    Admin->>N: GET /<access-code>/settings
+    N->>P: Rewrite panel URL
+    P->>B: boot(Admin)
+    B-->>P: config, session, database, modules
+    P->>R: load admin routes and dispatch GET settings
+    R->>C: SettingsController::index()
+    C-->>Admin: Settings page
+```
+
+[Передний контроллер](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/index.php),
+[маршрут администратора](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/routes/admin.php#L221),
+[обработчик](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Public/Controllers/Admin/SettingsController.php#L29-L75).
 
 ```text
 nginx -> Public/index.php
@@ -78,7 +101,7 @@ nginx -> Public/index.php
 
 Этот путь полностью обходит маршрутизатор. Модули по-прежнему загружаются (без
 маршрутизатор, так что никаких побочных эффектов от прохождения маршрута), чтобы их реестры были заполнены — a
-module-owned serverSide table is therefore reachable over REST. `AdminApiController`
+таким образом, серверная таблица, принадлежащая модулю, доступна через REST. `AdminApiController`
 не имеет жестко заданного регистра для каждой таблицы модулей: его ветвь `default` обслуживает любой идентификатор в
 `TableRegistry` через `AdminAPIWrapper::TableAPI($action, …)`, который отправляет
 `TableController` в процессе разработки.
@@ -107,11 +130,15 @@ nginx -> StreamingRequestBootstrap::init($filename)
 
 ---
 
-## `RequestGuard`
+## <a id="http-guards"></a>HTTP-охранники
 
-Файл: `src/Core/Http/RequestGuard.php`
+Файлов: `src/Core/Bootstrap/Stage/FloodProtectionStage.php`,
+`src/Core/Bootstrap/Stage/HostVerificationStage.php`, и
+`src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php`.
 
-Процедурный защитный скрипт, включенный ранее в устаревший bootstrap. Выполняется только для HTTP-запросов (пропускается, если установлено значение `$_SERVER['argc']`, указывающее на CLI).
+Удаленный `RequestGuard.php` не является частью текущего пути запроса.
+Запросы администратора и веб-API используют общие этапы загрузки; конечные точки потоковой передачи выполняют
+их легкий вес проверяется в `StreamingRequestBootstrap`.
 
 ### <a id="responsibilities"></a>Обязанности
 
@@ -121,7 +148,10 @@ nginx -> StreamingRequestBootstrap::init($filename)
 4. **Флаг отображения ошибки** - Устанавливает константу `PHP_ERRORS` вместо константы `$rSettings['debug_show_errors']`.
 5. **Инициализация регистратора** -- Вызывает `Logger::init(PHP_ERRORS, LOGS_TMP_PATH . 'error_log.log')`.
 
-Примечание: В современном bootstrap (`XC_Bootstrap::boot()`) эти обязанности выполняются методами `floodProtection()` и `hostVerification()` напрямую, а не путем включения `RequestGuard.php`.
+Потоковый bootstrap разрешает запрос, если список разрешенных доменов не был заполнен.
+создан для этого узла. С непустым списком и `verify_host`, неизвестный DNS
+хостинг отклонен. [Загрузка потоковой передачи](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php#L45-L105),
+[этапы работы с веб-API](https://github.com/Vateron-Media/XC_VM/blob/98cd2d7a36b64255b1cd72d5533e881750cfa48e/src/Infrastructure/Bootstrap/WebApiBootstrap.php#L49-L67).
 
 ---
 
@@ -411,7 +441,7 @@ $collisions = $router->drainRouteCollisions();
 
 |Файл|Цель|
 | --- | --- |
-| `src/Core/Http/RequestGuard.php` |Безопасность предварительной маршрутизации и инициализация регистратора (включая устаревшие)|
+|`src/Core/Bootstrap/Stage/FloodProtectionStage.php`, `HostVerificationStage.php`|Проверка безопасности HTTP перед маршрутизацией|
 | `src/Core/Http/Request.php` |Оболочка запроса ООП с методами санитарной обработки|
 | `src/Core/Http/Router.php` |Регистрация маршрута и отправка|
 | `src/Core/Http/RequestManager.php` |Фасад данных статического запроса (шаблон основного доступа)|

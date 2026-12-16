@@ -108,6 +108,6 @@ define('DEV_MODE', false); // master development-mode flag
 |Файл|Цель|
 | --- | --- |
 | `src/Core/Config/ConstantsInitializer.php` |статические константы приложения (`appConfig()` map)|
-| `src/Core/Http/RequestGuard.php` |загружает `$rSettings`, устанавливает `PHP_ERRORS`|
+| `src/Infrastructure/Bootstrap/StreamingRequestBootstrap.php` |загружает настройки потоковой передачи и устанавливает `PHP_ERRORS` для запросов потоковой передачи|
 | `src/Core/Error/ErrorHandler.php` |использует поведение `debug_show_errors`|
 | `src/Core/Logging/Logger.php` |поведение при отладке/детализации|
