@@ -563,7 +563,17 @@ def write_bin_version_file(release_tag, asset_name, dist_id, version):
         return False
 
 
-# Install distribution-specific binaries
+def _copy_runtime_files(source, dest):
+    for root, _, files in os.walk(source):
+        target = os.path.join(dest, os.path.relpath(root, source))
+        if not os.path.isdir(target):
+            os.makedirs(target, mode=0o750)
+            # After chown to root:xc_vm the service needs group access even under umask 077.
+            os.chmod(target, 0o750)
+        for name in files:
+            shutil.copy2(os.path.join(root, name), os.path.join(target, name))
+
+
 def install_distribution_binaries(dist_id, version):
     """Download and install distribution-specific binaries from GitHub releases"""
     printc(f"Installing {dist_id} {version} specific binaries...", col.OKBLUE)
@@ -746,30 +756,7 @@ def install_distribution_binaries(dist_id, version):
             col.OKBLUE,
         )
 
-        # Recursively walk source directory files
-        for root, dirs, files in os.walk(source_bin_dir):
-            # Calculate relative path from source directory
-            rel_path = os.path.relpath(root, source_bin_dir)
-
-            # Create corresponding target directories if they don't exist
-            if rel_path != ".":
-                target_dir = os.path.join(target_bin_dir, rel_path)
-                os.makedirs(target_dir, exist_ok=True)
-
-            # Copy files
-            for file in files:
-                source_file = os.path.join(root, file)
-                if rel_path == ".":
-                    target_file = os.path.join(target_bin_dir, file)
-                else:
-                    target_file = os.path.join(target_bin_dir, rel_path, file)
-
-                # Create directories if needed
-                os.makedirs(os.path.dirname(target_file), exist_ok=True)
-
-                # Copy file (overwriting if exists)
-                shutil.copy2(source_file, target_file)
-                # printc(f"Updated: {target_file}", col.OKBLUE)
+        _copy_runtime_files(source_bin_dir, target_bin_dir)
 
         printc(f"{display_name} binaries updated successfully", col.OKGREEN)
 

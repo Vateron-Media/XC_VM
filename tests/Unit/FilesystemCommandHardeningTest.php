@@ -37,6 +37,14 @@ with tarfile.open(path) as archive:
     phar = os.path.join(root, alias.name)
     with open(phar, "rb") as f:
         results["runtime-copy"] = not os.path.islink(phar) and f.read() == b"php"
+    dest = os.path.join(root, "installed")
+    os.mkdir(dest, 0o700)
+    mask = os.umask(0o077)
+    try:
+        mod._copy_runtime_files(os.path.join(root, "bin"), dest)
+    finally:
+        os.umask(mask)
+    results["runtime-modes"] = [stat.S_IMODE(os.stat(p).st_mode) for p in (dest, os.path.join(dest, "php/bin"))]
     archive.getmember(alias.name).linkname = "../other"
     try:
         list(mod._safe_tar_members(archive, root, runtime_bundle=True))
@@ -73,6 +81,7 @@ PY;
 			'tar-hardlink' => false,
 			'panel-alias' => false,
 			'runtime-copy' => true,
+			'runtime-modes' => [0700, 0750],
 			'other-alias' => false,
 			'zip-traversal' => false,
 			'zip-symlink' => false,
