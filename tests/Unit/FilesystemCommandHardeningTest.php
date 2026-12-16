@@ -23,6 +23,26 @@ for name, kind in (("tar-traversal", "traversal"), ("tar-symlink", "symlink"), (
         archive.addfile(member, io.BytesIO())
     results[name] = mod.is_valid_tar(path)
     if kind == "traversal": traversal_tar = path
+path = os.path.join(root, "runtime.tar.gz")
+with tarfile.open(path, "w:gz") as archive:
+    alias = tarfile.TarInfo("./bin/php/bin/phar")
+    alias.type, alias.linkname = tarfile.SYMTYPE, "phar.phar"
+    archive.addfile(alias)
+    target = tarfile.TarInfo("./bin/php/bin/phar.phar")
+    target.size = 3
+    archive.addfile(target, io.BytesIO(b"php"))
+results["panel-alias"] = mod.is_valid_tar(path)
+with tarfile.open(path) as archive:
+    archive.extractall(root, members=mod._safe_tar_members(archive, root, runtime_bundle=True))
+    phar = os.path.join(root, alias.name)
+    with open(phar, "rb") as f:
+        results["runtime-copy"] = not os.path.islink(phar) and f.read() == b"php"
+    archive.getmember(alias.name).linkname = "../other"
+    try:
+        list(mod._safe_tar_members(archive, root, runtime_bundle=True))
+        results["other-alias"] = True
+    except ValueError:
+        results["other-alias"] = False
 for name, entry, mode in (("zip-traversal", "../escape", 0), ("zip-symlink", "link", stat.S_IFLNK | 0o777)):
     path = os.path.join(root, name + ".zip")
     with zipfile.ZipFile(path, "w") as archive:
@@ -51,6 +71,9 @@ PY;
 			'tar-traversal' => false,
 			'tar-symlink' => false,
 			'tar-hardlink' => false,
+			'panel-alias' => false,
+			'runtime-copy' => true,
+			'other-alias' => false,
 			'zip-traversal' => false,
 			'zip-symlink' => false,
 			'update-traversal' => false,

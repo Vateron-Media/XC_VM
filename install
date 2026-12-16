@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+import copy
 import hashlib
 import getpass
 import io
@@ -667,7 +668,7 @@ def install_distribution_binaries(dist_id, version):
         )
         with tarfile.open(temp_tar_file, "r:gz") as tar:
             tar.extractall(
-                path=temp_extract_dir, members=_safe_tar_members(tar, temp_extract_dir)
+                path=temp_extract_dir, members=_safe_tar_members(tar, temp_extract_dir, runtime_bundle=True)
             )
 
         # Auto-detect directory structure
@@ -987,10 +988,19 @@ def generate_self_signed_cert():
     printc("Self-signed certificate generated.", col.OKGREEN)
 
 
-def _safe_tar_members(tar, dest):
+def _safe_tar_members(tar, dest, *, runtime_bundle=False):
     """Reject links and members outside dest before extracting anything."""
     dest = os.path.realpath(dest)
     for member in tar.getmembers():
+        # PHP ships phar as a local alias. Extract the regular file twice, never a link.
+        if (runtime_bundle and member.issym() and member.name == "./bin/php/bin/phar"
+                and member.linkname == "phar.phar"):
+            target = tar.getmember("./bin/php/bin/phar.phar")
+            if not target.isreg():
+                raise ValueError("invalid PHP phar target")
+            alias = copy.copy(target)
+            alias.name = member.name
+            member = alias
         if member.issym() or member.islnk():
             raise ValueError(f"archive link is not allowed: {member.name}")
         member_path = os.path.realpath(os.path.join(dest, member.name))
