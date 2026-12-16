@@ -1,5 +1,5 @@
 -- Change all columns in each FULLTEXT search index together. Keep the ASCII source hash unchanged.
--- No down migration: converting back to three-byte UTF-8 would corrupt names saved after upgrade.
+-- No down file. Converting back to three-byte UTF-8 would corrupt names saved after upgrade.
 ALTER TABLE `streams`
   MODIFY COLUMN `stream_display_name` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
   MODIFY COLUMN `stream_source` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci,
