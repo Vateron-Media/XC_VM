@@ -56,14 +56,21 @@ This list is updated automatically from the repository's commit history
       </a>
     </td>
     <td align="center">
+      <a href="https://github.com/miguelobscureoliveira-eng">
+        <img src="https://images.weserv.nl/?url=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F370021096%3Fv%3D4&amp;w=160&amp;h=160&amp;fit=cover&amp;mask=circle&amp;maxage=7d" width="80" alt="miguelobscureoliveira-eng"/>
+        <br />
+        <sub><b>miguelobscureoliveira-eng</b></sub>
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
       <a href="https://github.com/locka-hd">
         <img src="https://images.weserv.nl/?url=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F7718318%3Fv%3D4&amp;w=160&amp;h=160&amp;fit=cover&amp;mask=circle&amp;maxage=7d" width="80" alt="locka-hd"/>
         <br />
         <sub><b>locka-hd</b></sub>
       </a>
     </td>
-  </tr>
-  <tr>
     <td align="center">
       <a href="https://github.com/404errordeveloper">
         <img src="https://images.weserv.nl/?url=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F271474204%3Fv%3D4&amp;w=160&amp;h=160&amp;fit=cover&amp;mask=circle&amp;maxage=7d" width="80" alt="404errordeveloper"/>
@@ -76,6 +83,13 @@ This list is updated automatically from the repository's commit history
         <img src="https://images.weserv.nl/?url=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F3260480%3Fv%3D4&amp;w=160&amp;h=160&amp;fit=cover&amp;mask=circle&amp;maxage=7d" width="80" alt="icleitoncosta"/>
         <br />
         <sub><b>icleitoncosta</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Setoku">
+        <img src="https://images.weserv.nl/?url=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F45892330%3Fv%3D4&amp;w=160&amp;h=160&amp;fit=cover&amp;mask=circle&amp;maxage=7d" width="80" alt="Setoku"/>
+        <br />
+        <sub><b>Setoku</b></sub>
       </a>
     </td>
     <td align="center">
@@ -99,6 +113,8 @@ This list is updated automatically from the repository's commit history
         <sub><b>PerXBit</b></sub>
       </a>
     </td>
+  </tr>
+  <tr>
     <td align="center">
       <a href="https://github.com/dixtinn">
         <img src="https://images.weserv.nl/?url=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F247841714%3Fv%3D4&amp;w=160&amp;h=160&amp;fit=cover&amp;mask=circle&amp;maxage=7d" width="80" alt="dixtinn"/>
